@@ -2,8 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import axiosCall from "../lib/axiosCall";
 import { useAuthTokenStore } from "@/store/AuthStore";
-
-/* ---------- Types ---------- */
+import { useGoogleLogin } from "@react-oauth/google";
 
 export interface LoginCredentials {
   email: string;
@@ -38,6 +37,7 @@ export interface VerifyRegisterResponse {
 export interface UseAuthReturn {
   login: (email: string, password: string) => Promise<LoginResponse | null>;
   logout: () => void;
+  handleGoogleSignIn: () => void;
   registerRequest: (
     name: string,
     email: string,
@@ -47,6 +47,7 @@ export interface UseAuthReturn {
   loading: boolean;
   error: string | null;
 }
+
 export function useAuth(): UseAuthReturn {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +83,22 @@ export function useAuth(): UseAuthReturn {
       alert("LogIn SuccessFull");
       return data;
     });
-
+  const handleGoogleSignIn = useGoogleLogin({
+    flow: "auth-code",
+    onSuccess: async (codeResponse) => {
+      try {
+        const response = await axios.post(
+          "http://localhost:3000/google/callback",
+          { code: codeResponse.code },
+          { withCredentials: true },
+        );
+        console.log("Login successful:", response.data);
+      } catch (error) {
+        console.error("Authentication failed:", error);
+      }
+    },
+    onError: (error) => console.log("Google Login Failed:", error),
+  });
   const logout = (): void => {
     localStorage.removeItem("token");
     window.location.href = "/login";
@@ -129,6 +145,7 @@ export function useAuth(): UseAuthReturn {
     logout,
     registerRequest,
     verifyRegister,
+    handleGoogleSignIn,
     loading,
     error,
   };

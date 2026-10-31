@@ -2,86 +2,24 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import {
   PasswordField,
-  UsernameField,
   EmailField,
   GoogleSignInButton,
   OtpField,
-} from "@/components/Components/Auth/AuthComponets";
-const AUTH_STEPS = [
-  "login",
-  "register",
-  "getLogInOTP",
-  "getPasswordResetOTP",
-  "enterLogInOTP",
-  "enterPasswordResetOTP",
-  "enterOTPtoVerifyEmailAndLogIn",
-] as const;
-type AuthStep = (typeof AUTH_STEPS)[number];
-const STEP_COPY: Record<
-  AuthStep,
-  { title: string; subtitle: (email: string) => string }
-> = {
-  login: {
-    title: "Welcome back",
-    subtitle: () => "Log in to continue to your account",
-  },
-  register: {
-    title: "Create an account",
-    subtitle: () => "Sign up to get started",
-  },
-  getLogInOTP: {
-    title: "Verifying your email",
-    subtitle: (email) => `Sending a code to ${email || "your email"}`,
-  },
-  enterLogInOTP: {
-    title: "Enter verification code",
-    subtitle: (email) => `We sent a 6-digit code to ${email || "your email"}`,
-  },
-  getPasswordResetOTP: {
-    title: "Reset your password",
-    subtitle: () => "Enter your email and we'll send you a reset code",
-  },
-  enterPasswordResetOTP: {
-    title: "Set a new password",
-    subtitle: (email) => `Enter the code sent to ${email || "your email"}`,
-  },
-  enterOTPtoVerifyEmailAndLogIn: {
-    title: "Verify Email",
-    subtitle: (email) => `Enter the code sent to ${email || "your email"}`,
-  },
-};
-
-const SUBMIT_LABEL: Record<AuthStep, string> = {
-  login: "Log In",
-  register: "Create account",
-  getLogInOTP: "Sending...",
-  enterLogInOTP: "Verify email",
-  getPasswordResetOTP: "Send reset code",
-  enterPasswordResetOTP: "Reset password",
-  enterOTPtoVerifyEmailAndLogIn: "Verify email",
-};
-import { useAuth } from "../hooks/useAuthhook";
-import axios from "axios";
-import { useGoogleLogin } from "@react-oauth/google";
+  Register,
+  LogIn,
+} from "@/pages/Login/Components/AuthComponets";
+import type { AuthStep } from "./LogInConsts";
+import { STEP_COPY, AUTH_STEPS, SUBMIT_LABEL } from "./LogInConsts";
+import { useAuth } from "../../hooks/useAuthhook";
 export default function LoginForm() {
-  const { login, logout, registerRequest, verifyRegister, loading, error } =
-    useAuth();
-  const handleGoogleSignIn = useGoogleLogin({
-    flow: "auth-code",
-    onSuccess: async (codeResponse) => {
-      try {
-        const response = await axios.post(
-          "http://localhost:3000/google",
-          { code: codeResponse.code },
-          { withCredentials: true },
-        );
-        console.log("Login successful:", response.data);
-      } catch (error) {
-        console.error("Authentication failed:", error);
-      }
-    },
-    onError: (error) => console.log("Google Login Failed:", error),
-  });
+  const {
+    login,
+    registerRequest,
+    verifyRegister,
+    handleGoogleSignIn,
+    loading,
+    error,
+  } = useAuth();
   const [step, setStep] = useState<AuthStep>(AUTH_STEPS[0]);
   const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");
@@ -96,7 +34,6 @@ export default function LoginForm() {
     setFormError(null);
     setStep(next);
   };
-
   const handleSubmitLogIn = async (): Promise<void> => {
     const data = await login(email, password);
     console.log(data);
@@ -261,45 +198,25 @@ export default function LoginForm() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {step === "login" && (
-              <>
-                <EmailField value={email} onChange={setEmail} autoFocus />
-                <PasswordField
-                  id="password"
-                  label="Password"
-                  value={password}
-                  onChange={setPassword}
-                  autoComplete="current-password"
-                  labelRight={
-                    <button
-                      type="button"
-                      onClick={() => goTo("getPasswordResetOTP")}
-                      className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      Forgot password?
-                    </button>
-                  }
-                />
-              </>
+              <LogIn
+                email={email}
+                setEmail={setEmail}
+                password={password}
+                setPassword={setPassword}
+                goTo={goTo}
+              />
             )}
             {step === "register" && (
-              <>
-                <UsernameField value={userName} onChange={setUserName} />
-                <EmailField value={email} onChange={setEmail} autoFocus />
-                <PasswordField
-                  id="password"
-                  label="Password"
-                  value={password}
-                  onChange={setPassword}
-                  autoComplete="new-password"
-                />
-                <PasswordField
-                  id="confirmPassword"
-                  label="Confirm password"
-                  value={confirmPassword}
-                  onChange={setConfirmPassword}
-                  autoComplete="new-password"
-                />
-              </>
+              <Register
+                userName={userName}
+                setUserName={setUserName}
+                email={email}
+                setEmail={setEmail}
+                password={password}
+                setPassword={setPassword}
+                confirmPassword={confirmPassword}
+                setConfirmPassword={setConfirmPassword}
+              />
             )}
             {step === "enterOTPtoVerifyEmailAndLogIn" && (
               <>
@@ -391,7 +308,6 @@ export default function LoginForm() {
                   Sign up
                 </button>
               </p>
-
               <div className="flex items-center gap-3 mt-6">
                 <div className="h-px flex-1 bg-gray-200" />
                 <span className="text-xs text-gray-400">OR</span>
@@ -413,7 +329,6 @@ export default function LoginForm() {
                   Log in
                 </button>
               </p>
-
               <div className="flex items-center gap-3 mt-6">
                 <div className="h-px flex-1 bg-gray-200" />
                 <span className="text-xs text-gray-400">OR</span>

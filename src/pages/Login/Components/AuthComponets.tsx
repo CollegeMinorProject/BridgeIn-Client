@@ -179,3 +179,82 @@ export function OtpField({
     </div>
   );
 }
+type RegisterProps = {
+  userName: string;
+  setUserName: (value: string) => void;
+  email: string;
+  setEmail: (value: string) => void;
+  password: string;
+  setPassword: (value: string) => void;
+  confirmPassword: string;
+  setConfirmPassword: (value: string) => void;
+};
+export function Register({
+  userName,
+  setUserName,
+  email,
+  setEmail,
+  password,
+  setPassword,
+  confirmPassword,
+  setConfirmPassword,
+}: RegisterProps) {
+  return (
+    <>
+      <UsernameField value={userName} onChange={setUserName} />
+      <EmailField value={email} onChange={setEmail} autoFocus />
+      <PasswordField
+        id="password"
+        label="Password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+      />
+      <PasswordField
+        id="confirmPassword"
+        label="Confirm password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+      />
+    </>
+  );
+}
+import type { AuthStep } from "../LogInConsts";
+type LogInProps = {
+  email: string;
+  setEmail: (value: string) => void;
+  password: string;
+  setPassword: (value: string) => void;
+  goTo: (step: AuthStep) => void;
+};
+
+export function LogIn({
+  email,
+  setEmail,
+  password,
+  setPassword,
+  goTo,
+}: LogInProps) {
+  return (
+    <>
+      <EmailField value={email} onChange={setEmail} autoFocus />
+      <PasswordField
+        id="password"
+        label="Password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="current-password"
+        labelRight={
+          <button
+            type="button"
+            onClick={() => goTo("getPasswordResetOTP")}
+            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+          >
+            Forgot password?
+          </button>
+        }
+      />
+    </>
+  );
+}
