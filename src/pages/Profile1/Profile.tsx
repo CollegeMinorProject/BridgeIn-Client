@@ -1,5 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
-import { BadgeCheck,Grid3X3,Bookmark,Repeat2, ContactRound,Plus,MoreHorizontal,X,ImagePlus,} from "lucide-react";
+import {
+  BadgeCheck,
+  Grid3X3,
+  Bookmark,
+  Repeat2,
+  ContactRound,
+  Plus,
+  MoreHorizontal,
+  X,
+  ImagePlus,
+} from "lucide-react";
 import "./Home.css";
 
 const initialPosts = [
@@ -46,9 +56,7 @@ function Home() {
     setPhotoError("");
   };
 
-  const handlePhotoChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -110,10 +118,7 @@ function Home() {
         <section className="profile-header">
           <div className="profile-avatar-column">
             <div className="profile-avatar">
-              <img
-                src={profile.image}
-                alt={`${profile.username}'s profile`}
-              />
+              <img src={profile.image} alt={`${profile.username}'s profile`} />
             </div>
           </div>
 
@@ -196,9 +201,7 @@ function Home() {
             <button
               type="button"
               key={id}
-              className={`profile-tab ${
-                activeTab === id ? "selected" : ""
-              }`}
+              className={`profile-tab ${activeTab === id ? "selected" : ""}`}
               onClick={() => setActiveTab(id)}
               aria-label={label}
               title={label}
@@ -258,10 +261,7 @@ function Home() {
 
       {/* Edit profile modal */}
       {showEdit && (
-        <div
-          className="profile-modal-backdrop"
-          onClick={closeEditProfile}
-        >
+        <div className="profile-modal-backdrop" onClick={closeEditProfile}>
           <section
             className="profile-modal"
             role="dialog"
@@ -384,10 +384,7 @@ function Home() {
                 }}
               />
 
-              <button
-                className="save-profile-button"
-                type="submit"
-              >
+              <button className="save-profile-button" type="submit">
                 Save changes
               </button>
             </form>
@@ -421,9 +418,7 @@ function Home() {
               </button>
             </div>
 
-            <p>
-              Your archived posts and stories will appear here.
-            </p>
+            <p>Your archived posts and stories will appear here.</p>
           </section>
         </div>
       )}
