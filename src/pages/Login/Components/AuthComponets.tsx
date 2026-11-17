@@ -2,6 +2,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeClosed, Mail, User } from "lucide-react";
 import { useState } from "react";
+import type { AuthStep } from "../LogInConsts";
+
 export function EmailField({
   value,
   onChange,
@@ -13,11 +15,13 @@ export function EmailField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="email">Email</Label>
+      <Label htmlFor="email" className="text-sm text-zinc-300">
+        Email
+      </Label>
       <div className="relative">
         <Mail
           size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
         />
         <Input
           id="email"
@@ -27,12 +31,13 @@ export function EmailField({
           placeholder="you@example.com"
           autoFocus={autoFocus}
           required
-          className="pl-9 h-10 rounded-lg border-gray-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:border-blue-500"
+          className="h-10 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
         />
       </div>
     </div>
   );
 }
+
 export function UsernameField({
   value,
   onChange,
@@ -44,11 +49,13 @@ export function UsernameField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="username">Username</Label>
+      <Label htmlFor="username" className="text-sm text-zinc-300">
+        Username
+      </Label>
       <div className="relative">
         <User
           size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
         />
         <Input
           id="username"
@@ -64,12 +71,13 @@ export function UsernameField({
           minLength={6}
           pattern="^[A-Za-z]+[A-Za-z0-9]*$"
           title="Must be at least 6 characters, start with a letter, and contain only letters and numbers."
-          className="pl-9 h-10 rounded-lg border-gray-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:border-blue-500"
+          className="h-10 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
         />
       </div>
     </div>
   );
 }
+
 export function PasswordField({
   id,
   label,
@@ -91,7 +99,9 @@ export function PasswordField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id} className="text-sm text-zinc-300">
+          {label}
+        </Label>
         {labelRight}
       </div>
       <div className="relative">
@@ -103,12 +113,12 @@ export function PasswordField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required
-          className="w-full h-10 rounded-lg border border-gray-200 pl-3 pr-10 text-sm outline-none transition focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="h-10 w-full rounded-lg border border-white/10 bg-white/5 pl-3 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-violet-400/40 focus:bg-white/8 focus:ring-2 focus:ring-violet-500/40"
         />
         <button
           type="button"
           aria-label={show ? "Hide password" : "Show password"}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-zinc-300"
           onClick={() => setShow((s) => !s)}
         >
           {show ? <EyeClosed size={18} /> : <Eye size={18} />}
@@ -146,7 +156,7 @@ export function GoogleSignInButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="h-10 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium transition hover:bg-gray-50 flex items-center justify-center gap-2 w-full"
+      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 font-medium text-zinc-100 backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:bg-white/8"
     >
       <GoogleIcon />
       Continue with Google
@@ -163,7 +173,9 @@ export function OtpField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="otp">Verification code</Label>
+      <Label htmlFor="otp" className="text-sm text-zinc-300">
+        Verification code
+      </Label>
       <Input
         id="otp"
         inputMode="numeric"
@@ -174,11 +186,12 @@ export function OtpField({
         placeholder="123456"
         autoFocus
         required
-        className="h-11 rounded-lg border-gray-200 text-center text-lg tracking-[0.5em] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:border-blue-500"
+        className="h-11 rounded-lg border-white/10 bg-white/5 text-center text-lg tracking-[0.5em] text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
       />
     </div>
   );
 }
+
 type RegisterProps = {
   userName: string;
   setUserName: (value: string) => void;
@@ -189,6 +202,7 @@ type RegisterProps = {
   confirmPassword: string;
   setConfirmPassword: (value: string) => void;
 };
+
 export function Register({
   userName,
   setUserName,
@@ -220,7 +234,7 @@ export function Register({
     </>
   );
 }
-import type { AuthStep } from "../LogInConsts";
+
 type LogInProps = {
   email: string;
   setEmail: (value: string) => void;
@@ -249,7 +263,7 @@ export function LogIn({
           <button
             type="button"
             onClick={() => goTo("getPasswordResetOTP")}
-            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+            className="text-xs font-medium text-cyan-400 transition-colors duration-300 hover:text-cyan-300"
           >
             Forgot password?
           </button>

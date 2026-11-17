@@ -3,11 +3,11 @@ import Sidebar from "@/components/Components/SideBar";
 
 export default function MainLayout() {
   return (
-    <div className="min-h-screen lg:pl-61">
-  <Sidebar />
-  <main className="min-h-screen pb-14 lg:pb-0">
-    <Outlet />
-  </main>
-</div>
+    <div className="lg:pl-61 bg-[#0A0A0F] min-h-screen relative">
+      <Sidebar />
+      <main className="min-h-screen pb-14 lg:pb-0">
+        <Outlet />
+      </main>
+    </div>
   );
 }

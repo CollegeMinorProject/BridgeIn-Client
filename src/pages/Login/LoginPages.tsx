@@ -1,16 +1,22 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Loader2 } from "lucide-react";
-import {
-  PasswordField,
-  EmailField,
-  GoogleSignInButton,
-  OtpField,
-  Register,
-  LogIn,
-} from "@/pages/Login/Components/AuthComponets";
+import { useState } from "react";
 import type { AuthStep } from "./LogInConsts";
 import { STEP_COPY, AUTH_STEPS, SUBMIT_LABEL } from "./LogInConsts";
 import { useAuth } from "../../hooks/useAuthhook";
+
+import {
+  ErrorText,
+  SubmitButton,
+  BackToLogin,
+  AuthFooter,
+  LoginStep,
+  RegisterStep,
+  VerifyRegisterOtpStep,
+  EnterLogInOtpStep,
+  RequestPasswordResetStep,
+  ResetPasswordStep,
+  RequestLogInOtpStep,
+} from "./Components/AuthStepComponent";
+
 export default function LoginForm() {
   const {
     login,
@@ -30,14 +36,17 @@ export default function LoginForm() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
   const goTo = (next: AuthStep) => {
     setFormError(null);
     setStep(next);
   };
+
   const handleSubmitLogIn = async (): Promise<void> => {
     const data = await login(email, password);
     console.log(data);
   };
+
   const handleSubmitRegister = async (): Promise<void> => {
     if (password !== confirmPassword) {
       setFormError("Passwords don't match.");
@@ -57,6 +66,7 @@ export default function LoginForm() {
       setSubmitting(false);
     }
   };
+
   const handleRegisterOTP = async (): Promise<void> => {
     if (otp.length < 5) {
       console.log("OTP Length should be 6");
@@ -67,17 +77,14 @@ export default function LoginForm() {
       if (response == null) {
         alert("Something went Wrong");
       } else {
-        if (response == null) {
-          alert("Something went wrong");
-        } else {
-          goTo("login");
-          console.log(response);
-        }
+        goTo("login");
+        console.log(response);
       }
     } catch (error) {
       console.log(error);
     }
   };
+
   const handleSendLogInOTP = async (): Promise<void> => {
     setFormError(null);
     setSubmitting(true);
@@ -117,7 +124,9 @@ export default function LoginForm() {
       setSubmitting(false);
     }
   };
+
   const handleSendResetRegisterOTP = async (): Promise<void> => {};
+
   const handleResetPasswordOTP = async (): Promise<void> => {
     if (newPassword !== confirmNewPassword) {
       setFormError("Passwords don't match.");
@@ -137,11 +146,7 @@ export default function LoginForm() {
       setSubmitting(false);
     }
   };
-  useEffect(() => {
-    if (step === "getLogInOTP") {
-      handleSendLogInOTP();
-    }
-  }, [step]);
+
   const handleSubmit = async (
     e: React.SyntheticEvent<HTMLFormElement>,
   ): Promise<void> => {
@@ -170,174 +175,106 @@ export default function LoginForm() {
         break;
     }
   };
+
   const { title, subtitle } = STEP_COPY[step];
   const isBusy = step === "login" ? loading : submitting;
   const shownError = step === "login" ? error : formError;
 
-  return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <div className="w-full max-w-sm">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
-          {step !== "login" && (
-            <button
-              type="button"
-              onClick={() => goTo("login")}
-              className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4 -ml-1"
-            >
-              <ArrowLeft size={16} />
-              Back to login
-            </button>
-          )}
+  const renderStep = () => {
+    switch (step) {
+      case "login":
+        return (
+          <LoginStep
+            email={email}
+            setEmail={setEmail}
+            password={password}
+            setPassword={setPassword}
+            goTo={goTo}
+          />
+        );
+      case "register":
+        return (
+          <RegisterStep
+            userName={userName}
+            setUserName={setUserName}
+            email={email}
+            setEmail={setEmail}
+            password={password}
+            setPassword={setPassword}
+            confirmPassword={confirmPassword}
+            setConfirmPassword={setConfirmPassword}
+          />
+        );
+      case "enterOTPtoVerifyEmailAndLogIn":
+        return (
+          <VerifyRegisterOtpStep
+            otp={otp}
+            setOtp={setOtp}
+            onResend={handleSendResetRegisterOTP}
+            submitting={submitting}
+          />
+        );
+      case "getLogInOTP":
+        return <RequestLogInOtpStep email={email} setEmail={setEmail} />;
+      case "enterLogInOTP":
+        return (
+          <EnterLogInOtpStep
+            otp={otp}
+            setOtp={setOtp}
+            onResend={handleSendLogInOTP}
+            submitting={submitting}
+          />
+        );
+      case "getPasswordResetOTP":
+        return <RequestPasswordResetStep email={email} setEmail={setEmail} />;
+      case "enterPasswordResetOTP":
+        return (
+          <ResetPasswordStep
+            otp={otp}
+            setOtp={setOtp}
+            newPassword={newPassword}
+            setNewPassword={setNewPassword}
+            confirmNewPassword={confirmNewPassword}
+            setConfirmNewPassword={setConfirmNewPassword}
+            onResend={handleSendResetPasswordOTP}
+            submitting={submitting}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
-          <p className="text-2xl font-bold text-center text-gray-900">
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-[#0A0A0F] p-4">
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,#12121A,#0A0A0F)]" />
+      <div className="pointer-events-none absolute -z-10 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
+
+      <div className="w-full max-w-sm">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+          {step !== "login" && <BackToLogin onClick={() => goTo("login")} />}
+
+          <p className="text-center text-2xl font-semibold text-zinc-100">
             {title}
           </p>
-          <p className="text-sm text-gray-500 text-center mt-1 mb-6">
+          <p className="mb-6 mt-1 text-center text-sm text-zinc-400">
             {subtitle(email)}
           </p>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {step === "login" && (
-              <LogIn
-                email={email}
-                setEmail={setEmail}
-                password={password}
-                setPassword={setPassword}
-                goTo={goTo}
-              />
-            )}
-            {step === "register" && (
-              <Register
-                userName={userName}
-                setUserName={setUserName}
-                email={email}
-                setEmail={setEmail}
-                password={password}
-                setPassword={setPassword}
-                confirmPassword={confirmPassword}
-                setConfirmPassword={setConfirmPassword}
-              />
-            )}
-            {step === "enterOTPtoVerifyEmailAndLogIn" && (
-              <>
-                <OtpField value={otp} onChange={setOtp} />
-                <button
-                  type="button"
-                  onClick={handleSendResetRegisterOTP}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium self-start disabled:opacity-60"
-                >
-                  Resend code
-                </button>
-              </>
-            )}
-            {step === "getLogInOTP" && (
-              <div className="flex flex-col items-center gap-3 py-4 text-sm text-gray-500">
-                <Loader2 size={24} className="animate-spin text-blue-600" />
-                <p>Hang tight, we&apos;re sending your code…</p>
-              </div>
-            )}
-            {step === "enterLogInOTP" && (
-              <>
-                <OtpField value={otp} onChange={setOtp} />
-                <button
-                  type="button"
-                  onClick={handleSendLogInOTP}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium self-start disabled:opacity-60"
-                >
-                  Resend code
-                </button>
-              </>
-            )}
-            {step === "getPasswordResetOTP" && (
-              <EmailField value={email} onChange={setEmail} autoFocus />
-            )}
-            {step === "enterPasswordResetOTP" && (
-              <>
-                <OtpField value={otp} onChange={setOtp} />
-                <PasswordField
-                  id="newPassword"
-                  label="New password"
-                  value={newPassword}
-                  onChange={setNewPassword}
-                  autoComplete="new-password"
-                />
-                <PasswordField
-                  id="confirmNewPassword"
-                  label="Confirm new password"
-                  value={confirmNewPassword}
-                  onChange={setConfirmNewPassword}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={handleSendResetPasswordOTP}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium self-start disabled:opacity-60"
-                >
-                  Resend code
-                </button>
-              </>
-            )}
-            {step !== "getLogInOTP" && (
-              <button
-                type="submit"
-                disabled={isBusy}
-                className="mt-2 h-10 rounded-lg bg-blue-600 text-white font-medium transition hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isBusy && <Loader2 size={16} className="animate-spin" />}
-                {SUBMIT_LABEL[step]}
-              </button>
-            )}
-            {shownError && (
-              <p className="text-red-500 text-sm text-center -mt-1">
-                {shownError}
-              </p>
-            )}
+            {renderStep()}
+
+            <SubmitButton label={SUBMIT_LABEL[step]} busy={isBusy} />
+
+            <ErrorText message={shownError} />
           </form>
 
-          {step === "login" && (
-            <>
-              <p className="text-sm text-gray-500 text-center mt-6">
-                Don&apos;t have an account?{" "}
-                <button
-                  className="text-blue-600 hover:text-blue-700 font-medium"
-                  onClick={() => goTo("register")}
-                >
-                  Sign up
-                </button>
-              </p>
-              <div className="flex items-center gap-3 mt-6">
-                <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-xs text-gray-400">OR</span>
-                <div className="h-px flex-1 bg-gray-200" />
-              </div>
-              <div className="mt-4">
-                <GoogleSignInButton onClick={handleGoogleSignIn} />
-              </div>
-            </>
-          )}
-          {step === "register" && (
-            <>
-              <p className="text-sm text-gray-500 text-center mt-6">
-                Already have an account?{" "}
-                <button
-                  className="text-blue-600 hover:text-blue-700 font-medium"
-                  onClick={() => goTo("login")}
-                >
-                  Log in
-                </button>
-              </p>
-              <div className="flex items-center gap-3 mt-6">
-                <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-xs text-gray-400">OR</span>
-                <div className="h-px flex-1 bg-gray-200" />
-              </div>
-              <div className="mt-4">
-                <GoogleSignInButton onClick={handleGoogleSignIn} />
-              </div>
-            </>
+          {(step === "login" || step === "register") && (
+            <AuthFooter
+              mode={step}
+              onSwitch={() => goTo(step === "login" ? "register" : "login")}
+              onGoogleClick={handleGoogleSignIn}
+            />
           )}
         </div>
       </div>

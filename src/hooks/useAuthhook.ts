@@ -1,9 +1,14 @@
 import { useState } from "react";
 import axios from "axios";
 import axiosCall from "../lib/axiosCall";
-import { useAuthTokenStore } from "@/store/AuthStore";
+import {
+  useAuthTokenStore,
+  type SafeUser,
+  type UserRole,
+} from "@/store/AuthStore";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
+import { useSocketStore } from "@/store/SocketStore";
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -14,6 +19,9 @@ export interface LoginResponse {
     accessToken: string;
     role: string;
   };
+}
+export interface getMeResponse {
+  data: SafeUser;
 }
 export interface RegisterCredentials {
   name: string;
@@ -32,7 +40,7 @@ export interface RegisterOTPCredentials {
 
 export interface VerifyRegisterResponse {
   accessToken: string;
-  role: string; // backend must return this
+  role: string;
 }
 
 export interface UseAuthReturn {
@@ -55,7 +63,8 @@ export function useAuth(): UseAuthReturn {
   const [error, setError] = useState<string | null>(null);
   const logIn = useAuthTokenStore((s) => s.logIn);
   const clearAuth = useAuthTokenStore((s) => s.logout);
-
+  const connectSocket = useSocketStore((s) => s.setSocket);
+  const disconnectSocket = useSocketStore((s) => s.disconnectSocket);
   const run = async <T>(action: () => Promise<T>): Promise<T | null> => {
     setLoading(true);
     setError(null);
@@ -64,6 +73,7 @@ export function useAuth(): UseAuthReturn {
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message ?? err.message);
+        console.log(err);
       } else {
         setError("An unexpected error occurred");
       }
@@ -72,6 +82,20 @@ export function useAuth(): UseAuthReturn {
       setLoading(false);
     }
   };
+  async function LogInFunction(
+    accessToken: string,
+    role: UserRole,
+  ): Promise<void> {
+    await run(async () => {
+      logIn({ accessToken, role, user: null });
+      const res = await axiosCall.get<getMeResponse>("/auth/me");
+      logIn({ accessToken, role, user: res.data.data });
+      console.log(res);
+      console.log("Response ", res.data.data._id);
+      connectSocket(role, res.data.data._id);
+      navigate("/home");
+    });
+  }
 
   const login = (
     email: string,
@@ -80,10 +104,10 @@ export function useAuth(): UseAuthReturn {
     run(async () => {
       const credentials: LoginCredentials = { email, password };
       const { data } = await axiosCall.post<LoginResponse>(
-        "/login",
+        "/auth/login",
         credentials,
       );
-      logIn({ accessToken: data.data.accessToken, role: data.data.role });
+      await LogInFunction(data.data.accessToken, data.data.role as UserRole);
       return data;
     });
 
@@ -91,14 +115,13 @@ export function useAuth(): UseAuthReturn {
     flow: "auth-code",
     onSuccess: (codeResponse) => {
       run(async () => {
-        // axiosCall (not plain axios) so baseURL and credentials are consistent
         const { data } = await axiosCall.post<LoginResponse>(
-          "/google/callback",
+          "/auth/google/callback",
           {
             code: codeResponse.code,
           },
         );
-        logIn({ accessToken: data.data.accessToken, role: data.data.role });
+        await LogInFunction(data.data.accessToken, data.data.role as UserRole);
       });
     },
     onError: () => setError("Google login failed"),
@@ -106,13 +129,12 @@ export function useAuth(): UseAuthReturn {
 
   const logout = async (): Promise<void> => {
     try {
-      // Backend must clear the httpOnly refreshToken cookie
-      await axiosCall.post("/logout");
+      await axiosCall.post("auth/logout");
     } catch {
-      // even if this fails, still log out locally
     } finally {
       clearAuth();
-      window.location.href = "/login";
+      navigate("/login");
+      disconnectSocket();
     }
   };
 
@@ -124,7 +146,7 @@ export function useAuth(): UseAuthReturn {
     run(async () => {
       const credentials: RegisterCredentials = { name, email, password };
       const { data } = await axiosCall.post<RegisterResponse>(
-        "/register",
+        "/auth/register",
         credentials,
       );
       alert("OTP Sent for verification");
@@ -138,10 +160,10 @@ export function useAuth(): UseAuthReturn {
     const credentials: RegisterOTPCredentials = { email, otp };
     const result = await run(async () => {
       const { data } = await axiosCall.post<VerifyRegisterResponse>(
-        "/verifyEmail",
+        "/auth/verifyEmail",
         credentials,
       );
-      logIn({ accessToken: data.accessToken, role: data.role });
+      LogInFunction(data.accessToken, data.role as UserRole);
       return true;
     });
     if (result) alert("Registration successful!");

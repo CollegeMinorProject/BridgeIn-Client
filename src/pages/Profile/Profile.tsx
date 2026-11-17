@@ -31,7 +31,7 @@ const defaultProfile = {
     "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=300&h=300&fit=crop",
 };
 
-function Home() {
+function ProfilePage() {
   const [activeTab, setActiveTab] = useState("posts");
   const [showEdit, setShowEdit] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
@@ -42,7 +42,7 @@ function Home() {
   const [photoError, setPhotoError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+  ProfilePage;
   const openEditProfile = () => {
     setForm({ ...profile });
     setSelectedPhoto(null);
@@ -426,4 +426,4 @@ function Home() {
   );
 }
 
-export default Home;
+export default ProfilePage;

@@ -1,15 +1,33 @@
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
+// types/user.ts — safe to use on both frontend and backend, no mongoose import
+export const USER_ROLES = ["candidate", "recruiter", "admin"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
 
+export interface SafeUser {
+  _id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  role: UserRole;
+  createdAt: string;
+  updatedAt: string;
+}
 interface AuthState {
   accessToken: string;
   role: string;
   isLogIn: boolean;
+  user: SafeUser | null;
   setAccessToken: (accessToken: string) => void;
   setRole: (role: string) => void;
   setLogIn: (isLogIn: boolean) => void;
-  logIn: (data: { accessToken: string; role: string }) => void;
+  logIn: (data: {
+    accessToken: string;
+    role: string;
+    user: SafeUser | null;
+  }) => void;
   logout: () => void;
+  setUser: (user: SafeUser) => void;
 }
 
 export const useAuthTokenStore = create<AuthState>()(
@@ -19,19 +37,26 @@ export const useAuthTokenStore = create<AuthState>()(
         accessToken: "",
         role: "",
         isLogIn: false,
+        user: null,
         setAccessToken: (accessToken) =>
           set({ accessToken }, false, "setAccessToken"),
         setRole: (role) => set({ role }, false, "setRole"),
         setLogIn: (isLogIn) => set({ isLogIn }, false, "setLogIn"),
-        logIn: ({ accessToken, role }) =>
-          set({ accessToken, role, isLogIn: true }, false, "logIn"),
+        logIn: ({ accessToken, role, user }) =>
+          set({ accessToken, role, isLogIn: true, user }, false, "logIn"),
         logout: () =>
-          set({ accessToken: "", role: "", isLogIn: false }, false, "logout"),
+          set(
+            { accessToken: "", role: "", isLogIn: false, user: null },
+            false,
+            "logout",
+          ),
+        setUser: (user) => set({ user }, false, "setUser"),
       }),
       {
         name: "auth-store",
-        partialize: (state) => ({ role: state.role, isLogIn: state.isLogIn }),
+        partialize: () => ({}),
       },
     ),
+    { name: "AuthStore", store: "AppStore" },
   ),
 );

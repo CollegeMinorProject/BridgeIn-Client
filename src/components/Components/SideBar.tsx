@@ -1,5 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, Bell, User, LogOut, MessageCircle } from "lucide-react";
+import {
+  Home,
+  Briefcase,
+  Bell,
+  User,
+  LogOut,
+  MessageCircle,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +20,13 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { to: "/", label: "Home", icon: Home, fillWhenActive: true },
-  { to: "/search", label: "Search", icon: Search },
+  {
+    to: "/Interview/abcd",
+    label: "Job Posts",
+    icon: Briefcase,
+    badge: 5,
+    fillWhenActive: true,
+  },
   {
     to: "/chat",
     label: "Messages",
@@ -31,25 +44,70 @@ const navItems: NavItem[] = [
   { to: "/profile", label: "Profile", icon: User, fillWhenActive: true },
 ];
 
-const itemClass =
-  "group flex h-full flex-1 items-center justify-center text-neutral-900 transition-colors dark:text-white " +
-  "lg:h-auto lg:flex-none lg:justify-start lg:gap-4 lg:rounded-lg lg:p-3 lg:hover:bg-neutral-100 lg:dark:hover:bg-neutral-900";
-
 function NavIcon({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
-    <span className="relative transition-transform group-hover:scale-105">
+    <span className="relative">
+      {active && (
+        <span className="absolute -inset-2 -z-10 rounded-full bg-violet-500/30 blur-md" />
+      )}
       <Icon
-        className="size-6 shrink-0"
+        className={cn(
+          "size-5 shrink-0",
+          active ? "text-violet-400" : "text-zinc-400",
+        )}
         strokeWidth={active ? 2.5 : 1.75}
         fill={active && item.fillWhenActive ? "currentColor" : "none"}
       />
       {item.badge ? (
-        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500/90 px-1 text-[10px] font-bold text-white shadow-sm shadow-red-500/50">
           {item.badge}
         </span>
       ) : null}
     </span>
+  );
+}
+
+function DockItem({
+  item,
+  active,
+  onClick,
+}: {
+  item: NavItem;
+  active: boolean;
+  onClick?: () => void;
+}) {
+  const content = (
+    <span
+      className={cn(
+        "group relative flex size-11 items-center justify-center rounded-lg border border-transparent",
+        "transition-all duration-300 hover:scale-105 hover:border-white/20 hover:bg-white/[0.08]",
+        active && "border-white/10 bg-white/5 shadow-lg shadow-violet-500/10",
+      )}
+    >
+      <NavIcon item={item} active={active} />
+
+      {/* tooltip, desktop only */}
+      <span
+        className={cn(
+          "pointer-events-none absolute left-full ml-3 hidden whitespace-nowrap rounded-lg border border-white/10",
+          "bg-white/5 px-3 py-1.5 text-sm text-zinc-100 opacity-0 backdrop-blur-xl shadow-xl shadow-black/40",
+          "transition-all duration-200 group-hover:opacity-100 lg:block",
+        )}
+      >
+        {item.label}
+      </span>
+    </span>
+  );
+
+  return onClick ? (
+    <button onClick={onClick} aria-label={item.label}>
+      {content}
+    </button>
+  ) : (
+    <Link to={item.to} aria-label={item.label}>
+      {content}
+    </Link>
   );
 }
 
@@ -68,44 +126,23 @@ export default function Sidebar() {
   return (
     <nav
       className={cn(
-        // Small screens: bottom bar
-        "fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-around border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]",
-        "dark:border-neutral-800 dark:bg-black",
-        // Large screens: left sidebar
-        "lg:inset-y-0 lg:right-auto lg:h-screen lg:w-61 lg:flex-col lg:items-stretch lg:justify-start lg:gap-1 lg:border-r lg:border-t-0 lg:px-3 lg:pb-5 lg:pt-8",
+        "fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1",
+        "rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xl shadow-2xl shadow-black/40",
+        "lg:left-4 lg:top-1/2 lg:bottom-auto lg:flex-col lg:-translate-y-1/2 lg:translate-x-0 lg:gap-2 lg:p-3",
       )}
     >
-      {/* Logo (sidebar only) */}
-      <Link
-        to="/"
-        className="mb-4 hidden h-12 items-center px-3 font-serif text-2xl italic text-neutral-900 lg:flex dark:text-white"
-      >
-        MyApp
-      </Link>
+      {navItems.map((item) => (
+        <DockItem key={item.to} item={item} active={isActive(item.to)} />
+      ))}
 
-      {navItems.map((item) => {
-        const active = isActive(item.to);
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            aria-label={item.label}
-            className={cn(itemClass, active && "font-bold")}
-          >
-            <NavIcon item={item} active={active} />
-            <span className="hidden text-base lg:block">{item.label}</span>
-          </Link>
-        );
-      })}
+      {/* spacer — no line, just breathing room before logout */}
+      <div className="w-2 lg:h-2 lg:w-auto" />
 
-      <button
+      <DockItem
+        item={{ to: "/login", label: "Logout", icon: LogOut }}
+        active={false}
         onClick={handleLogout}
-        aria-label="Logout"
-        className={cn(itemClass, "lg:mt-auto")}
-      >
-        <LogOut className="size-6 shrink-0 transition-transform group-hover:scale-105" />
-        <span className="hidden text-base lg:block">Logout</span>
-      </button>
+      />
     </nav>
   );
 }

@@ -15,7 +15,7 @@ interface RefreshResponse {
 }
 
 const REFRESH_URL = "/getNewAccessToken";
-const PUBLIC_URLS = ["/auth/login", "/auth/register"]; // change to your real routes
+const PUBLIC_URLS = ["/auth/login", "/auth/register"];
 
 // Login, register and the refresh call itself must never trigger a refresh
 const isPublicRequest = (url?: string): boolean =>
@@ -76,7 +76,8 @@ axiosCall.interceptors.response.use(
         const store = useAuthTokenStore.getState();
         store.logIn({
           accessToken: data.accessToken,
-          role: data.role ?? store.role, // keep the old role if the backend doesn't send one
+          role: data.role ?? store.role,
+          user: null,
         });
 
         processQueue(null, data.accessToken);
