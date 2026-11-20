@@ -1,9 +1,12 @@
 import axios from "axios";
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthTokenStore } from "@/store/AuthStore";
+import { navigateTo } from "./Navigation";
+
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
+
 interface QueueItem {
   resolve: (token: string) => void;
   reject: (error: unknown) => void;
@@ -11,7 +14,7 @@ interface QueueItem {
 
 interface RefreshResponse {
   accessToken: string;
-  role?: string; // only if your backend returns it
+  role?: string;
 }
 
 const REFRESH_URL = "/getNewAccessToken";
@@ -81,13 +84,12 @@ axiosCall.interceptors.response.use(
         });
 
         processQueue(null, data.accessToken);
-
         originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
         return axiosCall(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError);
         useAuthTokenStore.getState().logout(); // clears token, role and isLogIn
-        window.location.href = "/login";
+        navigateTo("/login");
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

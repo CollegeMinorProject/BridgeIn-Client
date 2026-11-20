@@ -43,11 +43,11 @@ export const STEP_COPY: Record<
 };
 
 export const SUBMIT_LABEL: Record<AuthStep, string> = {
-  login: "Log In",
-  register: "Create account",
-  getLogInOTP: "Sending...",
-  enterLogInOTP: "Verify email",
-  getPasswordResetOTP: "Send reset code",
-  enterPasswordResetOTP: "Reset password",
-  enterOTPtoVerifyEmailAndLogIn: "Verify email",
+  login: "Sign In",
+  register: "Create Account",
+  getLogInOTP: "Send Login Code",
+  enterLogInOTP: "Verify & Sign In",
+  getPasswordResetOTP: "Send Reset Code",
+  enterPasswordResetOTP: "Reset Password",
+  enterOTPtoVerifyEmailAndLogIn: "Verify & Sign In",
 };

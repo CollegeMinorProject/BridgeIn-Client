@@ -22,6 +22,10 @@ export default function LoginForm() {
     login,
     registerRequest,
     verifyRegister,
+    generateResetPasswordOTP,
+    resetPasswordwithOTP,
+    generateLoginOTP,
+    logInWithOTP,
     handleGoogleSignIn,
     loading,
     error,
@@ -41,10 +45,8 @@ export default function LoginForm() {
     setFormError(null);
     setStep(next);
   };
-
   const handleSubmitLogIn = async (): Promise<void> => {
-    const data = await login(email, password);
-    console.log(data);
+    await login(email, password);
   };
 
   const handleSubmitRegister = async (): Promise<void> => {
@@ -55,33 +57,47 @@ export default function LoginForm() {
     setFormError(null);
     setSubmitting(true);
     try {
-      let response = await registerRequest(userName, email, password);
+      const response = await registerRequest(userName, email, password);
       if (response == null) {
-        alert("Something went wrong");
-      } else {
-        console.log(response);
-        goTo("enterOTPtoVerifyEmailAndLogIn");
+        setFormError("Registration failed. Please try again.");
+        return;
       }
+      goTo("enterOTPtoVerifyEmailAndLogIn");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleRegisterOTP = async (): Promise<void> => {
-    if (otp.length < 5) {
-      console.log("OTP Length should be 6");
+    if (otp.length < 6) {
+      setFormError("Please enter the 6-digit code.");
       return;
     }
+    setFormError(null);
+    setSubmitting(true);
     try {
-      let response = await verifyRegister(email, otp);
-      if (response == null) {
-        alert("Something went Wrong");
-      } else {
-        goTo("login");
-        console.log(response);
+      const ok = await verifyRegister(email, otp);
+      if (!ok) {
+        setFormError("That code didn't work. Please try again.");
+        return;
       }
-    } catch (error) {
-      console.log(error);
+      setOtp("");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // No dedicated resend endpoint in the hook, so this re-runs registerRequest.
+  const handleResendRegisterOTP = async (): Promise<void> => {
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const response = await registerRequest(userName, email, password);
+      if (response == null) {
+        setFormError("Couldn't resend the code. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -89,10 +105,28 @@ export default function LoginForm() {
     setFormError(null);
     setSubmitting(true);
     try {
-      // TODO: call your API to email a verification code to `email`
+      const ok = await generateLoginOTP(email);
+      if (!ok) {
+        setFormError("Couldn't send the code. Please try again.");
+        return;
+      }
       goTo("enterLogInOTP");
-    } catch {
-      setFormError("Couldn't send the code. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // logInWithOTP signs the user in and redirects on success.
+  const handleEnterLogInOTP = async (): Promise<void> => {
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const ok = await logInWithOTP(email, otp);
+      if (!ok) {
+        setFormError("That code didn't work. Please try again.");
+        return;
+      }
+      setOtp("");
     } finally {
       setSubmitting(false);
     }
@@ -102,30 +136,16 @@ export default function LoginForm() {
     setFormError(null);
     setSubmitting(true);
     try {
-      // TODO: call your API to email a password-reset code to `email`
+      const ok = await generateResetPasswordOTP(email);
+      if (!ok) {
+        setFormError("Couldn't send the code. Please try again.");
+        return;
+      }
       goTo("enterPasswordResetOTP");
-    } catch {
-      setFormError("Couldn't send the code. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
-
-  const handleEnterLogInOTP = async (): Promise<void> => {
-    setFormError(null);
-    setSubmitting(true);
-    try {
-      // TODO: call your API to verify `otp` for `email`, then sign the user in
-      setOtp("");
-      goTo("login");
-    } catch {
-      setFormError("That code didn't work. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSendResetRegisterOTP = async (): Promise<void> => {};
 
   const handleResetPasswordOTP = async (): Promise<void> => {
     if (newPassword !== confirmNewPassword) {
@@ -135,13 +155,15 @@ export default function LoginForm() {
     setFormError(null);
     setSubmitting(true);
     try {
-      // TODO: call your API to verify `otp` and set the new password for `email`
+      const ok = await resetPasswordwithOTP(email, otp, newPassword);
+      if (!ok) {
+        setFormError("That code didn't work. Please try again.");
+        return;
+      }
       setOtp("");
       setNewPassword("");
       setConfirmNewPassword("");
       goTo("login");
-    } catch {
-      setFormError("That code didn't work. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -153,25 +175,25 @@ export default function LoginForm() {
     e.preventDefault();
     switch (step) {
       case "login":
-        handleSubmitLogIn();
+        await handleSubmitLogIn();
         break;
       case "register":
-        handleSubmitRegister();
+        await handleSubmitRegister();
         break;
       case "getLogInOTP":
-        handleSendLogInOTP();
+        await handleSendLogInOTP();
         break;
       case "getPasswordResetOTP":
-        handleSendResetPasswordOTP();
+        await handleSendResetPasswordOTP();
         break;
       case "enterLogInOTP":
-        handleEnterLogInOTP();
+        await handleEnterLogInOTP();
         break;
       case "enterPasswordResetOTP":
-        handleResetPasswordOTP();
+        await handleResetPasswordOTP();
         break;
       case "enterOTPtoVerifyEmailAndLogIn":
-        handleRegisterOTP();
+        await handleRegisterOTP();
         break;
     }
   };
@@ -210,7 +232,7 @@ export default function LoginForm() {
           <VerifyRegisterOtpStep
             otp={otp}
             setOtp={setOtp}
-            onResend={handleSendResetRegisterOTP}
+            onResend={handleResendRegisterOTP}
             submitting={submitting}
           />
         );
@@ -249,26 +271,24 @@ export default function LoginForm() {
     <div className="relative flex min-h-screen items-center justify-center bg-[#0A0A0F] p-4">
       <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,#12121A,#0A0A0F)]" />
       <div className="pointer-events-none absolute -z-10 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
-
       <div className="w-full max-w-sm">
         <div className="rounded-xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
           {step !== "login" && <BackToLogin onClick={() => goTo("login")} />}
-
           <p className="text-center text-2xl font-semibold text-zinc-100">
             {title}
           </p>
           <p className="mb-6 mt-1 text-center text-sm text-zinc-400">
             {subtitle(email)}
           </p>
-
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form
+            key={step}
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-4"
+          >
             {renderStep()}
-
             <SubmitButton label={SUBMIT_LABEL[step]} busy={isBusy} />
-
             <ErrorText message={shownError} />
           </form>
-
           {(step === "login" || step === "register") && (
             <AuthFooter
               mode={step}

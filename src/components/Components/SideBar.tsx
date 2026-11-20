@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-
+import { useNotificationStore } from "@/store/NotificationStore";
+import { useAuth } from "@/hooks/useAuthhook";
+import { navigateTo } from "@/lib/Navigation";
 type NavItem = {
   to: string;
   label: string;
@@ -17,32 +19,6 @@ type NavItem = {
   badge?: number;
   fillWhenActive?: boolean;
 };
-
-const navItems: NavItem[] = [
-  { to: "/", label: "Home", icon: Home, fillWhenActive: true },
-  {
-    to: "/Interview/abcd",
-    label: "Job Posts",
-    icon: Briefcase,
-    badge: 5,
-    fillWhenActive: true,
-  },
-  {
-    to: "/chat",
-    label: "Messages",
-    icon: MessageCircle,
-    badge: 2,
-    fillWhenActive: true,
-  },
-  {
-    to: "/notification",
-    label: "Notifications",
-    icon: Bell,
-    badge: 3,
-    fillWhenActive: true,
-  },
-  { to: "/profile", label: "Profile", icon: User, fillWhenActive: true },
-];
 
 function NavIcon({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
@@ -81,7 +57,7 @@ function DockItem({
     <span
       className={cn(
         "group relative flex size-11 items-center justify-center rounded-lg border border-transparent",
-        "transition-all duration-300 hover:scale-105 hover:border-white/20 hover:bg-white/[0.08]",
+        "transition-all duration-300 hover:scale-105 hover:border-white/20 hover:bg-white/8",
         active && "border-white/10 bg-white/5 shadow-lg shadow-violet-500/10",
       )}
     >
@@ -112,15 +88,43 @@ function DockItem({
 }
 
 export default function Sidebar() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
+  let { logout } = useAuth();
+  const Notification = useNotificationStore((s) => s.Notification);
+  const JobNotification = useNotificationStore((s) => s.JobNotification);
+  const ChatNotification = useNotificationStore((s) => s.ChatNotification);
+
+  const navItems: NavItem[] = [
+    { to: "/", label: "Home", icon: Home, fillWhenActive: true },
+    {
+      to: "/Interview/abcd",
+      label: "Job Posts",
+      icon: Briefcase,
+      badge: JobNotification || 0,
+      fillWhenActive: true,
+    },
+    {
+      to: "/chat",
+      label: "Messages",
+      icon: MessageCircle,
+      badge: ChatNotification || 0,
+      fillWhenActive: true,
+    },
+    {
+      to: "/notification",
+      label: "Notifications",
+      icon: Bell,
+      badge: Notification || 0,
+      fillWhenActive: true,
+    },
+    { to: "/profile", label: "Profile", icon: User, fillWhenActive: true },
+  ];
 
   const isActive = (to: string) =>
     to === "/" ? pathname === "/" : pathname.startsWith(to);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login");
+  const handleLogout = async (): Promise<void> => {
+    await logout();
   };
 
   return (

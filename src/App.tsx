@@ -14,13 +14,14 @@ import Post from "./pages/Post/Post";
 import Like from "./pages/Like/Like";
 import JobPost from "./pages/JobPost/JobPost";
 import InterviewPage from "./pages/InterviewPage/InterviewPage";
+import NavigationSetter from "./lib/NavigatorSetter";
 function App() {
   return (
     <BrowserRouter>
+      <NavigationSetter />
       <Routes>
         <Route path="/login" element={<LoginForm />} />
-
-        {/* Sidebar on every page inside this group */}
+        <Route path="/Interview/:roomId" element={<InterviewPage />} />
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/comments/:id" element={<Comments />} />
@@ -31,7 +32,6 @@ function App() {
           <Route path="/Post/:id" element={<Post />} />
           <Route path="/JobPost/:id" element={<JobPost />} />
           <Route path="/Likes/:id" element={<Like />} />
-          <Route path="/Interview/:roomId" element={<InterviewPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
