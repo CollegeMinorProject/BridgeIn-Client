@@ -2,6 +2,7 @@ import axios from "axios";
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthTokenStore } from "@/store/AuthStore";
 import { navigateTo } from "./Navigation";
+import { authRoutes, backendUrl } from "./apiConfig";
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -13,19 +14,23 @@ interface QueueItem {
 }
 
 interface RefreshResponse {
-  accessToken: string;
-  role?: string;
+  data: { accessToken: string };
 }
 
-const REFRESH_URL = "/getNewAccessToken";
-const PUBLIC_URLS = ["/auth/login", "/auth/register"];
-
-// Login, register and the refresh call itself must never trigger a refresh
-const isPublicRequest = (url?: string): boolean =>
-  !!url && [...PUBLIC_URLS, REFRESH_URL].some((path) => url.includes(path));
+const publicAuthRoutes = new Set<string>([
+  authRoutes.login,
+  authRoutes.register,
+  authRoutes.verifyEmail,
+  authRoutes.refresh,
+  authRoutes.requestPasswordReset,
+  authRoutes.resetPassword,
+  authRoutes.requestLoginOtp,
+  authRoutes.loginWithOtp,
+  authRoutes.googleCallback,
+]);
 
 const axiosCall = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: backendUrl,
   withCredentials: true, // sends the refreshToken cookie
   headers: { "Content-Type": "application/json" },
 });
@@ -54,9 +59,11 @@ axiosCall.interceptors.response.use(
     if (!originalRequest) return Promise.reject(error);
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isPublicRequest(originalRequest.url)) {
+      if (publicAuthRoutes.has(originalRequest.url ?? "")) {
         return Promise.reject(error);
       }
+
+      originalRequest._retry = true;
 
       // A refresh is already running: wait for it, then retry with the new token
       if (isRefreshing) {
@@ -68,23 +75,16 @@ axiosCall.interceptors.response.use(
         });
       }
 
-      originalRequest._retry = true;
       isRefreshing = true;
 
       try {
         // Refresh token goes as a cookie; new access token comes back in the JSON
-        const { data } = await axiosCall.post<RefreshResponse>(REFRESH_URL);
+        const response = await axiosCall.post<RefreshResponse>(authRoutes.refresh);
+        const { accessToken } = response.data.data;
+        useAuthTokenStore.getState().setAccessToken(accessToken);
 
-        // Save the new token (and role) in zustand
-        const store = useAuthTokenStore.getState();
-        store.logIn({
-          accessToken: data.accessToken,
-          role: data.role ?? store.role,
-          user: null,
-        });
-
-        processQueue(null, data.accessToken);
-        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+        processQueue(null, accessToken);
+        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return axiosCall(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError);

@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Home,
   Briefcase,
@@ -11,7 +11,6 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotificationStore } from "@/store/NotificationStore";
 import { useAuth } from "@/hooks/useAuthhook";
-import { navigateTo } from "@/lib/Navigation";
 type NavItem = {
   to: string;
   label: string;

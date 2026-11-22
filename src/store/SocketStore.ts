@@ -2,8 +2,7 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { io, Socket } from "socket.io-client";
 import type { UserRole } from "./AuthStore";
-
-const backendURL = "http://localhost:3000";
+import { backendUrl } from "@/lib/apiConfig";
 
 interface SocketState {
   socket: Socket | null; // reactive — select this in components
@@ -23,7 +22,7 @@ export const useSocketStore = create<SocketState>()(
       setSocket: (role, userId) => {
         if (get().socket?.connected) return;
 
-        const socket = io(backendURL, {
+        const socket = io(backendUrl, {
           query: { role, userId },
           autoConnect: true,
         });

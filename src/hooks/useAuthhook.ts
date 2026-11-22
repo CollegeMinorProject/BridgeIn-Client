@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import axios from "axios";
 import axiosCall from "../lib/axiosCall";
+import { authRoutes } from "@/lib/apiConfig";
 import {
   useAuthTokenStore,
   type SafeUser,
-  type UserRole,
 } from "@/store/AuthStore";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useSocketStore } from "@/store/SocketStore";
@@ -46,7 +46,7 @@ export function useAuth(): UseAuthReturn {
   // Fetches the current user and fills every store. Throws on failure,
   // so the surrounding run() can catch it.
   const loadSession = useCallback(async (): Promise<void> => {
-    const res = await axiosCall.get<getMeResponse>("/auth/me");
+    const res = await axiosCall.get<getMeResponse>(authRoutes.me);
     const {
       unreadNotificationsCount,
       unreadJobNotificationsCount,
@@ -56,12 +56,13 @@ export function useAuth(): UseAuthReturn {
 
     // Read AFTER the request: the refresh interceptor may have
     // replaced the token while /auth/me was in flight.
-    const { accessToken, role } = useAuthTokenStore.getState();
-    if (!accessToken || !role) return;
+    const { accessToken } = useAuthTokenStore.getState();
+    if (!accessToken) return;
+    const { role } = user;
 
     logIn({ accessToken, role, user });
 
-    connectSocket(role as "candidate" | "recruiter" | "admin", user._id);
+    connectSocket(role, user._id);
     setNotification(
       unreadNotificationsCount,
       unreadJobNotificationsCount,
@@ -71,9 +72,9 @@ export function useAuth(): UseAuthReturn {
 
   // Plain function (no run): callers wrap it, so errors propagate.
   const signInWithToken = useCallback(
-    async (accessToken: string, role: UserRole): Promise<void> => {
+    async (accessToken: string): Promise<void> => {
       // Token goes into the store first so axiosCall can attach it to /auth/me.
-      logIn({ accessToken, role, user: null });
+      useAuthTokenStore.getState().setAccessToken(accessToken);
       try {
         await loadSession();
       } catch (err) {
@@ -82,7 +83,7 @@ export function useAuth(): UseAuthReturn {
       }
       navigateTo("/");
     },
-    [logIn, loadSession, clearAuth],
+    [loadSession, clearAuth],
   );
 
   const StartFunction = useCallback(async (): Promise<void> => {
@@ -94,10 +95,10 @@ export function useAuth(): UseAuthReturn {
       run(async () => {
         const credentials: LoginCredentials = { email, password };
         const { data } = await axiosCall.post<LoginResponse>(
-          "/auth/login",
+          authRoutes.login,
           credentials,
         );
-        await signInWithToken(data.data.accessToken, data.data.role);
+        await signInWithToken(data.data.accessToken);
         return data;
       }),
     [run, signInWithToken],
@@ -108,10 +109,10 @@ export function useAuth(): UseAuthReturn {
     onSuccess: (codeResponse) => {
       void run(async () => {
         const { data } = await axiosCall.post<LoginResponse>(
-          "/auth/google/callback",
+          authRoutes.googleCallback,
           { code: codeResponse.code },
         );
-        await signInWithToken(data.data.accessToken, data.data.role);
+        await signInWithToken(data.data.accessToken);
       });
     },
     onError: () => setError("Google login failed"),
@@ -119,7 +120,7 @@ export function useAuth(): UseAuthReturn {
 
   const logout = useCallback(async (): Promise<void> => {
     try {
-      await axiosCall.post("/auth/logout");
+      await axiosCall.get(authRoutes.logout);
     } catch (err) {
       console.error("Logout request failed:", err);
     } finally {
@@ -139,7 +140,7 @@ export function useAuth(): UseAuthReturn {
       run(async () => {
         const credentials: RegisterCredentials = { name, email, password };
         const { data } = await axiosCall.post<RegisterResponse>(
-          "/auth/register",
+          authRoutes.register,
           credentials,
         );
         alert("OTP Sent for verification");
@@ -152,11 +153,11 @@ export function useAuth(): UseAuthReturn {
     async (email: string, otp: string): Promise<boolean> => {
       const credentials: RegisterOTPCredentials = { email, otp };
       const result = await run(async () => {
-        const { data } = await axiosCall.post<VerifyRegisterResponse>(
-          "/auth/verifyEmail",
+        const { data } = await axiosCall.post<LoginResponse>(
+          authRoutes.verifyEmail,
           credentials,
         );
-        await signInWithToken(data.accessToken, data.role);
+        await signInWithToken(data.data.accessToken);
         return true;
       });
       if (result) alert("Registration successful!");
@@ -165,12 +166,10 @@ export function useAuth(): UseAuthReturn {
     [run, signInWithToken],
   );
 
-  // TODO: the four endpoints below are placeholders. They were all copy-pasted
-  // as "/auth/verifyEmail" before. Change them to match your backend routes.
   const generateResetPasswordOTP = useCallback(
     async (email: string): Promise<boolean> => {
       const result = await run(async () => {
-        await axiosCall.post("/auth/forgot-password", { email });
+        await axiosCall.post(authRoutes.requestPasswordReset, { email });
         return true;
       });
       return result ?? false;
@@ -185,10 +184,10 @@ export function useAuth(): UseAuthReturn {
       newPassword: string,
     ): Promise<boolean> => {
       const result = await run(async () => {
-        await axiosCall.post("/auth/reset-password", {
+        await axiosCall.post(authRoutes.resetPassword, {
           email,
           otp,
-          newPassword,
+          password: newPassword,
         });
         return true;
       });
@@ -200,7 +199,7 @@ export function useAuth(): UseAuthReturn {
   const generateLoginOTP = useCallback(
     async (email: string): Promise<boolean> => {
       const result = await run(async () => {
-        await axiosCall.post("/auth/login-otp/request", { email });
+        await axiosCall.post(authRoutes.requestLoginOtp, { email });
         return true;
       });
       return result ?? false;
@@ -212,10 +211,10 @@ export function useAuth(): UseAuthReturn {
     async (email: string, otp: string): Promise<boolean> => {
       const result = await run(async () => {
         const { data } = await axiosCall.post<LoginResponse>(
-          "/auth/login-otp/verify",
+          authRoutes.loginWithOtp,
           { email, otp },
         );
-        await signInWithToken(data.data.accessToken, data.data.role);
+        await signInWithToken(data.data.accessToken);
         return true;
       });
       return result ?? false;
@@ -247,7 +246,6 @@ export interface LoginCredentials {
 export interface LoginResponse {
   data: {
     accessToken: string;
-    role: UserRole;
   };
 }
 
@@ -272,11 +270,6 @@ export interface RegisterResponse {
 export interface RegisterOTPCredentials {
   email: string;
   otp: string;
-}
-
-export interface VerifyRegisterResponse {
-  accessToken: string;
-  role: UserRole;
 }
 
 export interface UseAuthReturn {

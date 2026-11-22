@@ -1,5 +1,5 @@
 
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 interface CommentUser {
   _id: string;
@@ -39,7 +39,6 @@ function extractComments(response: any): Comment[] {
 }
 
 export default function CommentsModal({
-  postId,
   postImage,
   postText,
   isLoggedIn,
