@@ -1,151 +1,163 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
-  Home,
-  Briefcase,
   Bell,
-  User,
+  ClipboardList,
+  Folder,
+  UserCheck,
+  Home,
   LogOut,
   MessageCircle,
+  Waypoints,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useNotificationStore } from "@/store/NotificationStore";
+import type { ReactNode } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuthhook";
+import { cn } from "@/lib/utils";
+import { getInitials } from "@/pages/Profile/utils";
+import { useAuthTokenStore } from "@/store/AuthStore";
+import { useNotificationStore } from "@/store/NotificationStore";
+
 type NavItem = {
   to: string;
   label: string;
-  icon: LucideIcon;
+  mobileLabel?: string;
+  icon: ReactNode;
   badge?: number;
-  fillWhenActive?: boolean;
 };
 
-function NavIcon({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = item.icon;
-  return (
-    <span className="relative">
-      {active && (
-        <span className="absolute -inset-2 -z-10 rounded-full bg-violet-500/30 blur-md" />
-      )}
-      <Icon
-        className={cn(
-          "size-5 shrink-0",
-          active ? "text-violet-400" : "text-zinc-400",
-        )}
-        strokeWidth={active ? 2.5 : 1.75}
-        fill={active && item.fillWhenActive ? "currentColor" : "none"}
-      />
-      {item.badge ? (
-        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500/90 px-1 text-[10px] font-bold text-white shadow-sm shadow-red-500/50">
-          {item.badge}
-        </span>
-      ) : null}
-    </span>
-  );
+const itemClass =
+  "relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-transparent px-0.5 py-1.5 text-zinc-400 outline-none hover:bg-white/8 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-violet-400 motion-safe:transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3";
+
+function navIcon(Icon: LucideIcon) {
+  return <Icon aria-hidden="true" className="size-5 lg:size-[18px]" strokeWidth={1.75} />;
 }
 
-function DockItem({
-  item,
-  active,
-  onClick,
-}: {
-  item: NavItem;
-  active: boolean;
-  onClick?: () => void;
-}) {
-  const content = (
-    <span
-      className={cn(
-        "group relative flex size-11 items-center justify-center rounded-lg border border-transparent",
-        "transition-all duration-300 hover:scale-105 hover:border-white/20 hover:bg-white/8",
-        active && "border-white/10 bg-white/5 shadow-lg shadow-violet-500/10",
-      )}
-    >
-      <NavIcon item={item} active={active} />
-
-      {/* tooltip, desktop only */}
-      <span
-        className={cn(
-          "pointer-events-none absolute left-full ml-3 hidden whitespace-nowrap rounded-lg border border-white/10",
-          "bg-white/5 px-3 py-1.5 text-sm text-zinc-100 opacity-0 backdrop-blur-xl shadow-xl shadow-black/40",
-          "transition-all duration-200 group-hover:opacity-100 lg:block",
+function NavItemContent({
+  icon,
+  label,
+  mobileLabel = label,
+  badge = 0,
+}: Omit<NavItem, "to">) {
+  return (
+    <>
+      <span className="relative shrink-0">
+        {icon}
+        {badge > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1.5 left-3.5 rounded-full bg-violet-400 px-1 text-[9px] leading-3 font-bold tabular-nums text-[#0A0A0F] ring-2 ring-[#12121A] lg:hidden"
+          >
+            {badge > 99 ? "99+" : badge}
+          </span>
         )}
-      >
-        {item.label}
       </span>
-    </span>
-  );
-
-  return onClick ? (
-    <button onClick={onClick} aria-label={item.label}>
-      {content}
-    </button>
-  ) : (
-    <Link to={item.to} aria-label={item.label}>
-      {content}
-    </Link>
+      <span className="text-[10px] leading-none font-medium lg:hidden">
+        {mobileLabel}
+      </span>
+      <span className="hidden text-sm font-medium lg:inline">{label}</span>
+      {badge > 0 && (
+        <span
+          aria-hidden="true"
+          className="ml-auto hidden rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[11px] leading-4 font-semibold tabular-nums text-violet-200 lg:inline-flex"
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </>
   );
 }
 
 export default function Sidebar() {
-  const { pathname } = useLocation();
-  let { logout } = useAuth();
-  const Notification = useNotificationStore((s) => s.Notification);
-  const JobNotification = useNotificationStore((s) => s.JobNotification);
-  const ChatNotification = useNotificationStore((s) => s.ChatNotification);
+  const { logout } = useAuth();
+  const notifications = useNotificationStore((state) => state.Notification);
+  const jobNotifications = useNotificationStore((state) => state.JobNotification);
+  const unreadMessages = useNotificationStore((state) => state.ChatNotification);
+
+  const user = useAuthTokenStore(state => state.user);
+  const role = user?.role;
+  const applicationNav: NavItem = role === "admin"
+    ? { to: "/recruiter-requests", label: "Recruiter Requests", mobileLabel: "Requests", icon: navIcon(UserCheck) }
+    : role === "recruiter" || role === "employer"
+      ? { to: "/job-applications", label: "Job Applications", mobileLabel: "Applicants", icon: navIcon(ClipboardList) }
+      : { to: "/my-applications", label: "My Applications", mobileLabel: "Applications", icon: navIcon(Folder) };
 
   const navItems: NavItem[] = [
-    { to: "/", label: "Home", icon: Home, fillWhenActive: true },
+    { to: "/", label: "Home", icon: navIcon(Home) },
+    { ...applicationNav, badge: role === "admin" ? undefined : jobNotifications },
     {
-      to: "/Interview/abcd",
-      label: "Job Posts",
-      icon: Briefcase,
-      badge: JobNotification || 0,
-      fillWhenActive: true,
-    },
-    {
-      to: "/chat",
+      to: "/Chats",
       label: "Messages",
-      icon: MessageCircle,
-      badge: ChatNotification || 0,
-      fillWhenActive: true,
+      mobileLabel: "Chats",
+      icon: navIcon(MessageCircle),
+      badge: unreadMessages,
     },
     {
       to: "/notification",
       label: "Notifications",
-      icon: Bell,
-      badge: Notification || 0,
-      fillWhenActive: true,
+      mobileLabel: "Alerts",
+      icon: navIcon(Bell),
+      badge: notifications,
     },
-    { to: "/profile", label: "Profile", icon: User, fillWhenActive: true },
+    {
+      to: "/profile",
+      label: "Profile",
+      icon: (
+        <Avatar aria-hidden="true" className="size-5 after:border-white/15">
+          {user?.avatar && <AvatarImage src={user.avatar} alt="" />}
+          <AvatarFallback className="bg-violet-500/20 text-[9px] font-semibold text-violet-200">
+            {getInitials(user?.name ?? "") || "?"}
+          </AvatarFallback>
+        </Avatar>
+      ),
+    },
   ];
-
-  const isActive = (to: string) =>
-    to === "/" ? pathname === "/" : pathname.startsWith(to);
-
-  const handleLogout = async (): Promise<void> => {
-    await logout();
-  };
 
   return (
     <nav
-      className={cn(
-        "fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1",
-        "rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xl shadow-2xl shadow-black/40",
-        "lg:left-4 lg:top-1/2 lg:bottom-auto lg:flex-col lg:-translate-y-1/2 lg:translate-x-0 lg:gap-2 lg:p-3",
-      )}
+      aria-label="Main navigation"
+      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto grid max-w-md grid-cols-6 gap-0.5 rounded-xl border border-white/10 bg-[#12121A]/95 p-1.5 font-sans shadow-2xl shadow-black/40 backdrop-blur-xl lg:sticky lg:inset-x-auto lg:top-0 lg:bottom-auto lg:mx-0 lg:h-dvh lg:max-w-none lg:grid-cols-1 lg:grid-rows-[minmax(4rem,1fr)_auto_minmax(4rem,1fr)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-white/5 lg:p-3"
     >
-      {navItems.map((item) => (
-        <DockItem key={item.to} item={item} active={isActive(item.to)} />
-      ))}
+      <Link
+        to="/"
+        className="hidden items-center gap-3 rounded-lg px-2 py-2 text-lg leading-none font-semibold tracking-tight text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-violet-400 lg:flex lg:self-start"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+          <Waypoints aria-hidden="true" className="size-5" strokeWidth={1.75} />
+        </span>
+        BridgeIn
+      </Link>
 
-      {/* spacer — no line, just breathing room before logout */}
-      <div className="w-2 lg:h-2 lg:w-auto" />
+      <ul className="contents lg:flex lg:flex-col lg:gap-1">
+        {navItems.map(({ to, badge, ...item }) => (
+          <li key={to} className="min-w-0">
+            <NavLink
+              to={to}
+              end={to === "/" || to === "/profile"}
+              aria-label={badge && badge > 0 ? `${item.label}, ${badge} unread` : item.label}
+              className={({ isActive }) =>
+                cn(
+                  itemClass,
+                  isActive &&
+                    "border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100",
+                )
+              }
+            >
+              <NavItemContent {...item} badge={badge} />
+            </NavLink>
+          </li>
+        ))}
+      </ul>
 
-      <DockItem
-        item={{ to: "/login", label: "Logout", icon: LogOut }}
-        active={false}
-        onClick={handleLogout}
-      />
+      <div className="lg:self-end lg:border-t lg:border-white/10 lg:pt-3">
+        <button
+          type="button"
+          onClick={logout}
+          className={cn(itemClass, "w-full cursor-pointer hover:text-red-200")}
+        >
+          <NavItemContent icon={navIcon(LogOut)} label="Log out" />
+        </button>
+      </div>
     </nav>
   );
 }

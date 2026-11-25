@@ -2,7 +2,9 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { io, Socket } from "socket.io-client";
 import type { UserRole } from "./AuthStore";
-import { backendUrl } from "@/lib/apiConfig";
+import { authRoutes, backendUrl } from "@/lib/apiConfig";
+import axiosCall from "@/lib/axiosCall";
+import { useAuthTokenStore } from "./AuthStore";
 
 interface SocketState {
   socket: Socket | null; // reactive — select this in components
@@ -19,11 +21,11 @@ export const useSocketStore = create<SocketState>()(
       socket: null,
       connected: false,
       socketId: null,
-      setSocket: (role, userId) => {
-        if (get().socket?.connected) return;
+      setSocket: () => {
+        if (get().socket?.active) return;
 
         const socket = io(backendUrl, {
-          query: { role, userId },
+          auth: (callback) => callback({ token: useAuthTokenStore.getState().accessToken }),
           autoConnect: true,
         });
 
@@ -37,6 +39,17 @@ export const useSocketStore = create<SocketState>()(
         socket.on("disconnect", () =>
           set({ connected: false, socketId: null }, false, "socket/disconnect"),
         );
+        socket.on("connect_error", async (error) => {
+          if (error.message !== "Unauthorized") return;
+          const previousToken = useAuthTokenStore.getState().accessToken;
+          try {
+            await axiosCall.get(authRoutes.me);
+            const token = useAuthTokenStore.getState().accessToken;
+            if (get().socket === socket && token && token !== previousToken) socket.connect();
+          } catch {
+            // The session interceptor handles an expired sign-in.
+          }
+        });
 
         set({ socket }, false, "socket/setSocket");
       },

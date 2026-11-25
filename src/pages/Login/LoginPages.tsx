@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Waypoints } from "lucide-react";
 import type { AuthStep } from "./LogInConsts";
 import { STEP_COPY, AUTH_STEPS, SUBMIT_LABEL } from "./LogInConsts";
 import { useAuth } from "../../hooks/useAuthhook";
@@ -268,16 +269,27 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#0A0A0F] p-4">
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,#12121A,#0A0A0F)]" />
-      <div className="pointer-events-none absolute -z-10 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
-      <div className="w-full max-w-sm">
-        <div className="rounded-xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+    <main className="grid min-h-dvh content-center gap-6 bg-[#0A0A0F] bg-[radial-gradient(ellipse_at_top,#221735,transparent_65%)] px-4 py-8 font-sans text-zinc-100 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:content-stretch lg:gap-0 lg:p-0">
+      <div className="mx-auto w-full max-w-md lg:relative lg:flex lg:max-w-none lg:flex-col lg:justify-between lg:overflow-hidden lg:border-r lg:border-white/10 lg:bg-[#12121A] lg:bg-[radial-gradient(ellipse_at_25%_72%,#392258,transparent_66%)] lg:p-12 xl:p-16">
+        <div className="relative z-10 flex items-center gap-3 text-lg font-semibold tracking-tight">
+          <span className="grid size-10 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+            <Waypoints aria-hidden="true" className="size-5" />
+          </span>
+          BridgeIn
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute -right-36 top-1/2 hidden size-[30rem] -translate-y-1/2 rounded-full border border-violet-300/15 before:absolute before:inset-12 before:rounded-full before:border before:border-violet-300/15 after:absolute after:inset-24 after:rounded-full after:border after:border-violet-300/15 lg:block" />
+        <div className="relative hidden max-w-sm pt-20 lg:block">
+          <p className="text-4xl leading-tight font-semibold tracking-tight xl:text-5xl">Build your professional network.</p>
+          <p className="mt-4 max-w-xs text-base leading-relaxed text-zinc-400">Connect with peers, explore job opportunities, and prepare for interviews.</p>
+        </div>
+      </div>
+      <div className="grid w-full place-items-center lg:p-10">
+        <section aria-labelledby="auth-title" className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
           {step !== "login" && <BackToLogin onClick={() => goTo("login")} />}
-          <p className="text-center text-2xl font-semibold text-zinc-100">
+          <h1 id="auth-title" className="text-3xl leading-tight font-semibold tracking-tight">
             {title}
-          </p>
-          <p className="mb-6 mt-1 text-center text-sm text-zinc-400">
+          </h1>
+          <p className="mt-2 mb-6 text-sm leading-relaxed break-words text-zinc-400">
             {subtitle(email)}
           </p>
           <form
@@ -296,8 +308,8 @@ export default function LoginForm() {
               onGoogleClick={handleGoogleSignIn}
             />
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 // types/user.ts — safe to use on both frontend and backend, no mongoose import
-export const USER_ROLES = ["candidate", "recruiter", "admin"] as const;
+export const USER_ROLES = ["candidate", "recruiter", "employer", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export interface SafeUser {
@@ -10,6 +10,9 @@ export interface SafeUser {
   email: string;
   avatar: string;
   role: UserRole;
+  headline?: string;
+  description?: string;
+  skills?: string[];
   createdAt: string;
   updatedAt: string;
 }

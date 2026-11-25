@@ -1,52 +1,55 @@
-// pages/Home.tsx
+import { useEffect, useState } from "react";
+import axiosCall from "@/lib/axiosCall";
+import type { ApiEnvelope } from "../Profile/types";
+import { errorMessage, formatRelativeTime } from "../Profile/utils";
 import SearchBar from "./Components/SearchComponet";
-import PostCard, { type Post } from "./Components/CardComponent";
+import PostCard from "./Components/CardComponent";
 
-const mockPosts: Post[] = [
-  {
-    id: "1",
-    username: "ava.codes",
-    imageUrl:
-      "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800",
-    caption: "Shipping dark mode today 🌙✨",
-    likes: 1284,
-    comments: 42,
-    timeAgo: "2h ago",
-  },
-  {
-    id: "2",
-    username: "rahul.dev",
-    imageUrl:
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800",
-    caption: "New dashboard build, glassmorphism everywhere 🔮",
-    likes: 932,
-    comments: 18,
-    timeAgo: "5h ago",
-  },
-  {
-    id: "3",
-    username: "priya.ui",
-    imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800",
-    caption: "Design systems make everything faster 🚀",
-    likes: 2041,
-    comments: 76,
-    timeAgo: "1d ago",
-  },
-];
+type FeedPost = {
+  _id: string;
+  author: { _id: string; name: string; avatar?: string } | null;
+  text: string;
+  image?: string;
+  createdAt: string;
+  likesCount: number;
+  commentsCount: number;
+  isLikedByMe: boolean;
+};
 
 export default function Home() {
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void axiosCall.get<ApiEnvelope<{ posts: FeedPost[] }>>("/user/feed", { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setPosts(data.data.posts); })
+      .catch(failure => { if (!controller.signal.aborted) setError(errorMessage(failure, "Could not load your feed.")); });
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#0A0A0F]">
-      {/* ambient background gradient */}
-      <div className="fixed inset-0 -z-10 bg-linear-to-b from-[#12121A] to-[#0A0A0F]" />
-
       <SearchBar />
-
-      <main className="space-y-6 pb-28 pt-2 lg:pb-8 lg:pl-22">
-        {mockPosts.map((post) => (
-          <PostCard key={post.id} post={post} />
+      <div className="space-y-6 pb-6 pt-2 lg:pb-8">
+        {error && <p role="alert" className="mx-auto max-w-xl px-4 text-sm text-red-200">{error}</p>}
+        {!posts && !error && <p role="status" className="mx-auto max-w-xl px-4 text-sm text-zinc-400">Loading posts…</p>}
+        {posts?.length === 0 && <p className="mx-auto max-w-xl px-4 text-sm text-zinc-400">No posts yet. Posts from people you follow will appear here.</p>}
+        {posts?.map(post => (
+          <PostCard key={post._id} post={{
+            id: post._id,
+            authorId: post.author?._id,
+            username: post.author?.name ?? "Deleted user",
+            avatarUrl: post.author?.avatar,
+            imageUrl: post.image,
+            caption: post.text,
+            likes: post.likesCount,
+            comments: post.commentsCount,
+            isLikedByMe: post.isLikedByMe,
+            timeAgo: formatRelativeTime(post.createdAt) ?? "",
+          }} />
         ))}
-      </main>
+      </div>
     </div>
   );
 }

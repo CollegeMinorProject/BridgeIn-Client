@@ -1,7 +1,7 @@
 import { usePearStore } from "@/store/PearStore";
 import { useSocketStore } from "@/store/SocketStore";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -14,6 +14,7 @@ import {
   PhoneOff,
   PencilRuler,
   MonitorPlay,
+  Waypoints,
 } from "lucide-react";
 
 const VideoTile = ({
@@ -34,17 +35,19 @@ const VideoTile = ({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
-      videoRef.current.play().catch((err) => {
+    const video = videoRef.current;
+    if (video && stream) {
+      video.srcObject = stream;
+      video.play().catch((err) => {
         console.warn("Autoplay blocked, needs user interaction:", err);
       });
+      return () => { video.srcObject = null; };
     }
   }, [stream]);
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden bg-neutral-900 ${className}`}
+      className={`relative w-full h-full overflow-hidden bg-[#12121A] ${className}`}
     >
       {stream ? (
         <video
@@ -58,20 +61,20 @@ const VideoTile = ({
       ) : null}
 
       {!stream && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-400">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400">
           <VideoOff size={28} />
           <span className="text-xs">Waiting for video…</span>
         </div>
       )}
 
       {stream && isVideoOff && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-900 text-neutral-400">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#12121A] text-zinc-400">
           <VideoOff size={28} />
           <span className="text-xs">Camera off</span>
         </div>
       )}
 
-      <div className="absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 rounded-full px-2 py-1">
+      <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0A0A0F]/85 px-2.5 py-1 backdrop-blur">
         <span className="text-xs text-white">{label}</span>
         {isAudioMuted && <MicOff size={12} className="text-red-400" />}
       </div>
@@ -82,6 +85,7 @@ const VideoTile = ({
 type MainView = "call" | "whiteboard";
 
 const InterviewPage = () => {
+  const navigate = useNavigate();
   const socket = useSocketStore((state) => state.socket);
   const createOffer = usePearStore((state) => state.setOffer);
   const createAns = usePearStore((state) => state.createAnswer);
@@ -98,6 +102,10 @@ const InterviewPage = () => {
   const [isVideoOff, setIsVideoOff] = useState(false);
   const [mainView, setMainView] = useState<MainView>("call");
 
+  const [mediaError, setMediaError] = useState(false);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const joinedSocketRef = useRef<typeof socket>(null);
+  const endedRef = useRef(false);
   const pendingCandidatesRef = useRef<RTCIceCandidate[]>([]);
 
   // ADDED: whiteboard sync refs
@@ -108,66 +116,112 @@ const InterviewPage = () => {
     pending: ExcalidrawElement[] | null;
   }>({ timer: null, pending: null });
 
+  const stopCall = useCallback(() => {
+    if (endedRef.current) return;
+    endedRef.current = true;
+    localStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localStreamRef.current = null;
+    pendingCandidatesRef.current = [];
+    const throttle = throttleRef.current;
+    if (throttle.timer !== null) clearTimeout(throttle.timer);
+    throttle.timer = null;
+    throttle.pending = null;
+    usePearStore.getState().resetPear();
+
+    // Disconnecting removes the socket from its Socket.IO room.
+    // The home layout reconnects when it loads the session.
+    const socketStore = useSocketStore.getState();
+    if (joinedSocketRef.current && joinedSocketRef.current === socketStore.socket) {
+      socketStore.disconnectSocket();
+    }
+    joinedSocketRef.current = null;
+  }, []);
+
+  const endCall = () => {
+    stopCall();
+    navigate("/", { replace: true });
+  };
+
   const handleNewUserJoined = useCallback(
-    async (data: any) => {
-      const { id } = data;
+    async ({ id }: { id: string }) => {
+      if (endedRef.current || !localStreamRef.current) return;
       setRemoteUserId(id);
-      const offer = await createOffer();
-      socket?.emit("join-videoCall", { id, offer });
+      try {
+        const offer = await createOffer();
+        if (!endedRef.current) socket?.emit("join-videoCall", { id, offer });
+      } catch (error) {
+        if (!endedRef.current) console.error("Failed to create call offer", error);
+      }
     },
     [createOffer, socket],
   );
 
-  const handleIncommingCall = useCallback(
-    async (data: any) => {
-      const { from, offer } = data;
+  const handleIncomingCall = useCallback(
+    async ({ from, offer }: { from: string; offer: RTCSessionDescriptionInit }) => {
+      if (endedRef.current || !localStreamRef.current) return;
       setRemoteUserId(from);
-      const ans = await createAns(offer);
-      if (!ans) return;
-      socket?.emit("call-accepted", { Id: from, ans });
+      try {
+        const ans = await createAns(offer);
+        if (ans && !endedRef.current) socket?.emit("call-accepted", { Id: from, ans });
+      } catch (error) {
+        if (!endedRef.current) console.error("Failed to answer call", error);
+      }
     },
     [createAns, socket],
   );
 
-  const handlerCallAccepted = useCallback(
-    async (data: any) => {
-      const { ans } = data;
-      await setRemoteAns(ans);
+  const handleCallAccepted = useCallback(
+    async ({ ans }: { ans: RTCSessionDescriptionInit }) => {
+      if (endedRef.current || !localStreamRef.current) return;
+      try {
+        await setRemoteAns(ans);
+      } catch (error) {
+        if (!endedRef.current) console.error("Failed to accept call answer", error);
+      }
     },
     [setRemoteAns],
   );
 
   const handleIceCandidate = useCallback(
-    async (data: any) => {
-      const { candidate } = data;
-      await addIceCandidate(candidate);
+    ({ candidate }: { candidate: RTCIceCandidateInit }) => {
+      if (!endedRef.current && localStreamRef.current) void addIceCandidate(candidate);
     },
     [addIceCandidate],
   );
 
-  const getUserMediaStream = useCallback(async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: true,
-    });
-    setMyStream(stream);
-    addLocalTracks(stream);
-  }, [addLocalTracks]);
-
   useEffect(() => {
-    getUserMediaStream();
-  }, [getUserMediaStream]);
+    let cancelled = false;
+    endedRef.current = false;
 
-  useEffect(() => {
-    if (socket && roomId && myStream) {
-      socket.emit("join-room", { roomId });
+    async function startMedia() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        if (cancelled || endedRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        localStreamRef.current = stream;
+        addLocalTracks(stream);
+        setMyStream(stream);
+      } catch {
+        if (!cancelled && !endedRef.current) {
+          stopCall();
+          setMediaError(true);
+        }
+      }
     }
-  }, [socket, roomId, myStream]);
+
+    void startMedia();
+    return () => {
+      cancelled = true;
+      stopCall();
+    };
+  }, [addLocalTracks, stopCall]);
 
   useEffect(() => {
     if (!pear) return;
-    pear.onicecandidate = (event) => {
-      if (!event.candidate) return;
+    const handleLocalIceCandidate = (event: RTCPeerConnectionIceEvent) => {
+      if (endedRef.current || !event.candidate) return;
       if (remoteUserId) {
         socket?.emit("ice-candidate", {
           id: remoteUserId,
@@ -177,6 +231,8 @@ const InterviewPage = () => {
         pendingCandidatesRef.current.push(event.candidate);
       }
     };
+    pear.addEventListener("icecandidate", handleLocalIceCandidate);
+    return () => pear.removeEventListener("icecandidate", handleLocalIceCandidate);
   }, [pear, socket, remoteUserId]);
 
   useEffect(() => {
@@ -190,32 +246,26 @@ const InterviewPage = () => {
 
   useEffect(() => {
     if (!pear) return;
-    pear.onnegotiationneeded = async () => {
-      if (!remoteUserId) return;
+    const handleNegotiationNeeded = async () => {
+      if (endedRef.current || !remoteUserId) return;
       try {
         const offer = await createOffer();
-        socket?.emit("join-videoCall", { id: remoteUserId, offer });
+        if (!endedRef.current) socket?.emit("join-videoCall", { id: remoteUserId, offer });
       } catch (err) {
-        console.error("Renegotiation (onnegotiationneeded) failed:", err);
+        if (!endedRef.current) console.error("Renegotiation (onnegotiationneeded) failed:", err);
       }
     };
-    return () => {
-      pear.onnegotiationneeded = null;
-    };
+    pear.addEventListener("negotiationneeded", handleNegotiationNeeded);
+    return () => pear.removeEventListener("negotiationneeded", handleNegotiationNeeded);
   }, [pear, remoteUserId, socket, createOffer]);
 
-  // ADDED: ask the server for the current whiteboard state once in the room
-  useEffect(() => {
-    if (socket && roomId) {
-      socket.emit("whiteboard-request-sync", { roomId });
-    }
-  }, [socket, roomId]);
   useEffect(() => {
     if (!socket) return;
 
     const applyRemote = (data: { elements: ExcalidrawElement[] }) => {
+      if (!excalidrawApiRef.current || endedRef.current) return;
       isApplyingRemoteRef.current = true;
-      excalidrawApiRef.current?.updateScene({ elements: data.elements });
+      excalidrawApiRef.current.updateScene({ elements: data.elements });
     };
 
     socket.on("whiteboard-update", applyRemote);
@@ -229,22 +279,29 @@ const InterviewPage = () => {
 
   useEffect(() => {
     socket?.on("user-joined", handleNewUserJoined);
-    socket?.on("incomming-call", handleIncommingCall);
-    socket?.on("call-accepted", handlerCallAccepted);
+    socket?.on("incomming-call", handleIncomingCall);
+    socket?.on("call-accepted", handleCallAccepted);
     socket?.on("ice-candidate", handleIceCandidate);
     return () => {
       socket?.off("user-joined", handleNewUserJoined);
-      socket?.off("incomming-call", handleIncommingCall);
-      socket?.off("call-accepted", handlerCallAccepted);
+      socket?.off("incomming-call", handleIncomingCall);
+      socket?.off("call-accepted", handleCallAccepted);
       socket?.off("ice-candidate", handleIceCandidate);
     };
   }, [
     handleNewUserJoined,
-    handleIncommingCall,
-    handlerCallAccepted,
+    handleIncomingCall,
+    handleCallAccepted,
     handleIceCandidate,
     socket,
   ]);
+
+  useEffect(() => {
+    if (socket && roomId && myStream && !endedRef.current) {
+      joinedSocketRef.current = socket;
+      socket.emit("join-room", { roomId });
+    }
+  }, [socket, roomId, myStream]);
 
   const toggleMute = useCallback(() => {
     if (!myStream) return;
@@ -271,7 +328,7 @@ const InterviewPage = () => {
         isApplyingRemoteRef.current = false; // don't echo back what we just applied
         return;
       }
-      if (!roomId) return;
+      if (!roomId || endedRef.current) return;
 
       const state = throttleRef.current;
       state.pending = elements as ExcalidrawElement[];
@@ -291,99 +348,77 @@ const InterviewPage = () => {
     [socket, roomId],
   );
 
+  const controlClass = "flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-50 sm:px-4";
+  const standardControl = "border-white/10 bg-white/5 text-zinc-100 hover:bg-white/10";
+  const offControl = "border-violet-400/30 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25";
+
   return (
-    <div className="relative h-screen w-full bg-neutral-950 flex flex-col">
-      <div className="relative flex-1 min-h-0">
+    <main className="flex h-dvh flex-col gap-3 bg-[#0A0A0F] p-3 font-sans text-zinc-100 sm:gap-4 sm:p-5">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 sm:px-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+            <Waypoints aria-hidden="true" className="size-5" />
+          </span>
+          <h1 className="font-semibold">Interview room</h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMainView((view) => view === "call" ? "whiteboard" : "call")}
+          className={`${controlClass} ${standardControl}`}
+        >
+          {mainView === "call" ? <PencilRuler aria-hidden="true" size={16} /> : <MonitorPlay aria-hidden="true" size={16} />}
+          {mainView === "call" ? "Whiteboard" : "Back to call"}
+        </button>
+      </header>
+
+      {mediaError && (
+        <p role="alert" className="rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+          Camera and microphone could not be started. Check your browser permissions.
+        </p>
+      )}
+
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-white/10 bg-[#12121A]">
         {mainView === "call" ? (
-          <VideoTile stream={remoteStream} label="Remote" className="h-full" />
+          <VideoTile stream={remoteStream} label="Participant" />
         ) : (
-          <div className="h-full w-full">
-            <Excalidraw
-              excalidrawAPI={(api) => {
-                excalidrawApiRef.current = api;
-              }}
-              onChange={handleWhiteboardChange}
-            />
-          </div>
+          <Excalidraw
+            theme="dark"
+            excalidrawAPI={(api) => {
+              excalidrawApiRef.current = api;
+              if (!api || !roomId || endedRef.current) return;
+              socket?.emit("whiteboard-request-sync", { roomId });
+            }}
+            onChange={handleWhiteboardChange}
+          />
         )}
 
-        <div className="absolute top-4 right-4 flex flex-col gap-3 z-10">
-          <div className="w-40 aspect-video rounded-lg overflow-hidden shadow-lg ring-1 ring-white/10">
-            <VideoTile
-              stream={myStream}
-              muted
-              isVideoOff={isVideoOff}
-              isAudioMuted={isAudioMuted}
-              label="You"
-            />
+        <div className="absolute right-3 bottom-3 z-10 flex gap-2 sm:right-4 sm:bottom-4 sm:gap-3">
+          <div className="aspect-video w-28 overflow-hidden rounded-lg border border-white/15 shadow-lg shadow-black/40 sm:w-44">
+            <VideoTile stream={myStream} muted isVideoOff={isVideoOff} isAudioMuted={isAudioMuted} label="You" />
           </div>
-
           {mainView === "whiteboard" && (
-            <div className="w-40 aspect-video rounded-lg overflow-hidden shadow-lg ring-1 ring-white/10">
-              <VideoTile stream={remoteStream} label="Remote" />
+            <div className="aspect-video w-28 overflow-hidden rounded-lg border border-white/15 shadow-lg shadow-black/40 sm:w-44">
+              <VideoTile stream={remoteStream} label="Participant" />
             </div>
           )}
         </div>
-
-        <div className="absolute top-4 left-4 z-10">
-          <button
-            onClick={() =>
-              setMainView((v) => (v === "call" ? "whiteboard" : "call"))
-            }
-            className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium bg-black/60 text-white hover:bg-black/80 backdrop-blur"
-          >
-            {mainView === "call" ? (
-              <>
-                <PencilRuler size={16} />
-                Open Whiteboard
-              </>
-            ) : (
-              <>
-                <MonitorPlay size={16} />
-                Back to Call
-              </>
-            )}
-          </button>
-        </div>
       </div>
 
-      <div className="flex items-center justify-center gap-3 py-4 bg-neutral-900 border-t border-neutral-800">
-        <button
-          onClick={toggleMute}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            isAudioMuted
-              ? "bg-red-500 text-white hover:bg-red-600"
-              : "bg-neutral-200 text-neutral-900 hover:bg-neutral-300"
-          }`}
-        >
-          {isAudioMuted ? <MicOff size={16} /> : <Mic size={16} />}
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 sm:gap-3">
+        <button type="button" onClick={toggleMute} disabled={!myStream} className={`${controlClass} ${isAudioMuted ? offControl : standardControl}`}>
+          {isAudioMuted ? <MicOff aria-hidden="true" size={16} /> : <Mic aria-hidden="true" size={16} />}
           {isAudioMuted ? "Unmute" : "Mute"}
         </button>
-
-        <button
-          onClick={toggleVideo}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            isVideoOff
-              ? "bg-red-500 text-white hover:bg-red-600"
-              : "bg-neutral-200 text-neutral-900 hover:bg-neutral-300"
-          }`}
-        >
-          {isVideoOff ? <VideoOff size={16} /> : <Video size={16} />}
-          {isVideoOff ? "Start Video" : "Stop Video"}
+        <button type="button" onClick={toggleVideo} disabled={!myStream} className={`${controlClass} ${isVideoOff ? offControl : standardControl}`}>
+          {isVideoOff ? <VideoOff aria-hidden="true" size={16} /> : <Video aria-hidden="true" size={16} />}
+          {isVideoOff ? "Start video" : "Stop video"}
         </button>
-
-        <button
-          onClick={() => {
-            myStream?.getTracks().forEach((track) => track.stop());
-            setMyStream(null);
-          }}
-          className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium bg-red-600 text-white hover:bg-red-700"
-        >
-          <PhoneOff size={16} />
-          End Call
+        <button type="button" onClick={endCall} className={`${controlClass} border-red-400/20 bg-red-600 text-white hover:bg-red-500`}>
+          <PhoneOff aria-hidden="true" size={16} />
+          End call
         </button>
-      </div>
-    </div>
+      </footer>
+    </main>
   );
 };
 

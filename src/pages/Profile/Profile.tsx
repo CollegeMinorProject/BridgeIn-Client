@@ -1,429 +1,347 @@
-import { useRef, useState, type FormEvent } from "react";
-import {
-  BadgeCheck,
-  Grid3X3,
-  Bookmark,
-  Repeat2,
-  ContactRound,
-  Plus,
-  MoreHorizontal,
-  X,
-  ImagePlus,
-} from "lucide-react";
-import "./Home.css";
+import { useCallback, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
+import { toast } from "sonner";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { BriefcaseBusiness, FileText } from "lucide-react";
+import axiosCall from "@/lib/axiosCall";
+import { useAuthTokenStore } from "@/store/AuthStore";
+import { useAuth } from "@/hooks/useAuthhook";
+import ProfileActionBar from "./Components/ProfileActionBar";
+import ProfileActionDialog from "./Components/ProfileActionDialog";
+import ProfileHeader from "./Components/ProfileHeader";
+import ProfileConnectionsDialog from "./Components/ProfileConnectionsDialog";
+import ProfileResumesDialog from "./Components/ProfileResumesDialog";
+import ProfilePostsSection from "./Components/ProfilePostsSection";
+import ProfileSkeleton, {
+  ProfileErrorState,
+  ProfileHeaderSkeleton,
+} from "./Components/ProfileSkeleton";
+import RecruiterJobPostsSection from "./Components/RecruiterJobPostsSection";
+import type {
+  ApiEnvelope,
+  ProfileDialogMode,
+  ProfilePost,
+  ProfilePostsData,
+  ProfileUser,
+  ProfileView,
+  RecruiterJob,
+} from "./types";
+import { errorMessage, extractPosts, getEmployerId, jobsFromPayload } from "./utils";
 
-const initialPosts = [
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600",
-  "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=600",
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600",
-  "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600",
-  "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=600",
-  "https://images.unsplash.com/photo-1512316609839-ce289d3eba0a?w=600",
-  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600",
-  "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600",
-];
+const POST_LIMIT = 20;
+const POST_PAGE = 1;
 
-const defaultProfile = {
-  username: "manishapaul1009",
-  name: "Manisha Paul",
-  bio: "here is my bio",
-  image:
-    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=300&h=300&fit=crop",
-};
+export default function Profile() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const currentUser = useAuthTokenStore((state) => state.user);
+  const currentRole = useAuthTokenStore((state) => state.role);
+  const { StartFunction } = useAuth();
 
-function ProfilePage() {
-  const [activeTab, setActiveTab] = useState("posts");
-  const [showEdit, setShowEdit] = useState(false);
-  const [showArchive, setShowArchive] = useState(false);
+  const profileId = id ?? currentUser?._id ?? "";
 
-  const [profile, setProfile] = useState(defaultProfile);
-  const [form, setForm] = useState(defaultProfile);
-  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState("");
+  const [profile, setProfile] = useState<ProfileUser | null>(null);
+  const [posts, setPosts] = useState<ProfilePost[]>([]);
+  const [jobs, setJobs] = useState<RecruiterJob[]>([]);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  ProfilePage;
-  const openEditProfile = () => {
-    setForm({ ...profile });
-    setSelectedPhoto(null);
-    setPhotoError("");
-    setShowEdit(true);
-  };
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [jobsLoading, setJobsLoading] = useState(false);
 
-  const closeEditProfile = () => {
-    setShowEdit(false);
-    setSelectedPhoto(null);
-    setPhotoError("");
-  };
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [postsError, setPostsError] = useState<string | null>(null);
+  const [jobsError, setJobsError] = useState<string | null>(null);
 
-  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const [view, setView] = useState<ProfileView>("posts");
+  const [dialog, setDialog] = useState<ProfileDialogMode | null>(null);
+  const [connections, setConnections] = useState<"followers" | "following" | null>(null);
+  const [showResumes, setShowResumes] = useState(false);
+  const [recruiterRequestPending, setRecruiterRequestPending] = useState(false);
+  const [requestingRecruiter, setRequestingRecruiter] = useState(false);
+  const [changingFollow, setChangingFollow] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-    if (!file) return;
+  const isOwner = Boolean(profile && currentUser && profile._id === currentUser._id);
+  const isRecruiter =
+    profile?.role === "recruiter" || profile?.role === "employer" ||
+    (isOwner && (currentRole === "recruiter" || currentRole === "employer"));
 
-    setPhotoError("");
+  const reload = useCallback(() => setReloadKey((value) => value + 1), []);
 
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("Please select a valid image.");
-      event.target.value = "";
+  useEffect(() => {
+    if (profileId !== currentUser?._id || currentUser?.role !== "candidate" || requestingRecruiter) return;
+    const controller = new AbortController();
+    function refreshRequest() {
+      void axiosCall.get<ApiEnvelope<{ status: "pending" | "approved" | "rejected" | null }>>(
+        "/api/recruiter-requests/mine", { signal: controller.signal },
+      ).then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setRecruiterRequestPending(data.data.status === "pending");
+        if (data.data.status === "approved") void StartFunction();
+      }).catch(() => undefined);
+    }
+    refreshRequest();
+    window.addEventListener("focus", refreshRequest);
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", refreshRequest);
+    };
+  }, [StartFunction, currentUser?._id, currentUser?.role, profileId, requestingRecruiter]);
+
+  useEffect(() => {
+    if (!profileId) {
+      queueMicrotask(() => {
+        setProfileError("No profile was selected.");
+        setProfileLoading(false);
+      });
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoError("Image must be smaller than 5 MB.");
-      event.target.value = "";
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setProfileLoading(true);
+      setProfileError(null);
+    });
+
+    axiosCall
+      .get<ApiEnvelope<ProfileUser>>(`/user/profile/${profileId}`)
+      .then((response) => {
+        if (!cancelled) setProfile(response.data.data);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setProfileError(errorMessage(error, "Could not load this profile."));
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileId, reloadKey]);
+
+  useEffect(() => {
+    if (!profileId) {
+      queueMicrotask(() => setPostsLoading(false));
       return;
     }
 
-    const reader = new FileReader();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setPostsLoading(true);
+      setPostsError(null);
+    });
 
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setSelectedPhoto(reader.result);
-        setForm((previous) => ({
+    // Uses the existing session-scoped posts route. userId is supplied for
+    // forward compatibility; the current backend ignores unknown query params.
+    axiosCall
+      .get<ApiEnvelope<ProfilePostsData>>(`/user/post/${POST_LIMIT}/${POST_PAGE}`, {
+        params: { limit: POST_LIMIT, page: POST_PAGE, userId: profileId },
+      })
+      .then((response) => {
+        if (!cancelled) setPosts(extractPosts(response.data));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setPostsError(errorMessage(error, "Could not load posts."));
+      })
+      .finally(() => {
+        if (!cancelled) setPostsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileId, reloadKey]);
+
+  useEffect(() => {
+    if (!profileId || !isRecruiter || view !== "jobs") return;
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setJobsLoading(true);
+      setJobsError(null);
+    });
+
+    // GET /post/jobs returns all open jobs; scope them to this recruiter locally.
+    axiosCall
+      .get<ApiEnvelope<RecruiterJob[]>>("/post/jobs")
+      .then((response) => {
+        if (cancelled) return;
+        const allJobs = jobsFromPayload(response.data);
+        setJobs(allJobs.filter((job) => getEmployerId(job) === profileId));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setJobsError(errorMessage(error, "Could not load job posts."));
+      })
+      .finally(() => {
+        if (!cancelled) setJobsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileId, isRecruiter, view, reloadKey]);
+
+  const handleDialogSuccess = useCallback(
+    (mode: ProfileDialogMode) => {
+      setDialog(null);
+      if (mode === "job") setView("jobs");
+      reload();
+    },
+    [reload],
+  );
+
+  async function requestRecruiterAccess() {
+    if (recruiterRequestPending || requestingRecruiter) return;
+    setRequestingRecruiter(true);
+    try {
+      await axiosCall.post("/api/recruiter-requests");
+      setRecruiterRequestPending(true);
+      toast.success("Recruiter request submitted");
+    } catch (failure) {
+      toast.error(errorMessage(failure, "Could not submit a recruiter request."));
+    } finally {
+      setRequestingRecruiter(false);
+    }
+  }
+
+  async function toggleFollow() {
+    if (!currentUser || !profile || isOwner || changingFollow || profile._id !== profileId.toLowerCase()) return;
+
+    const targetUserId = profile._id;
+    const isFollowing = !profile.isFollowing;
+    setChangingFollow(true);
+    try {
+      await axiosCall.post(isFollowing ? "/follower/follow" : "/follower/unfollow", { targetUserId });
+      setProfile(previous => {
+        if (previous?._id !== targetUserId || Boolean(previous.isFollowing) === isFollowing) return previous;
+        return {
           ...previous,
-          image: reader.result as string,
-        }));
+          isFollowing,
+          followersCount: Math.max(0, (previous.followersCount ?? 0) + (isFollowing ? 1 : -1)),
+        };
+      });
+    } catch (failure) {
+      if (isFollowing && isAxiosError(failure) && failure.response?.status === 409) {
+        reload();
+      } else {
+        toast.error(errorMessage(failure, "Could not update your follow status."));
       }
-    };
+    } finally {
+      setChangingFollow(false);
+    }
+  }
 
-    reader.onerror = () => {
-      setPhotoError("Could not read this image. Please try another.");
-    };
-
-    reader.readAsDataURL(file);
-    event.target.value = "";
-  };
-
-  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    setProfile({ ...form });
-    setShowEdit(false);
-    setSelectedPhoto(null);
-    setPhotoError("");
-  };
-
-  const tabs = [
-    { id: "posts", label: "Posts", Icon: Grid3X3 },
-    { id: "saved", label: "Saved", Icon: Bookmark },
-    { id: "reposts", label: "Reposts", Icon: Repeat2 },
-    { id: "tagged", label: "Tagged", Icon: ContactRound },
-  ];
+  const postCount = posts.length > 0 ? posts.length : (profile?.postsCount ?? 0);
 
   return (
-    <main className="instagram-profile">
-      <div className="profile-wrapper">
-        {/* Profile header */}
-        <section className="profile-header">
-          <div className="profile-avatar-column">
-            <div className="profile-avatar">
-              <img src={profile.image} alt={`${profile.username}'s profile`} />
-            </div>
-          </div>
-
-          <div className="profile-information">
-            <div className="username-row">
-              <h1>{profile.username}</h1>
-
-              <BadgeCheck
-                size={18}
-                className="verified-icon"
-                aria-label="Verified"
-              />
-
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="More profile options"
-              >
-                <MoreHorizontal size={23} />
-              </button>
-            </div>
-
-            <p className="profile-real-name">{profile.name}</p>
-
-            <div className="profile-statistics">
-              <div>
-                <strong>29</strong> posts
-              </div>
-              <div>
-                <strong>107</strong> followers
-              </div>
-              <div>
-                <strong>163</strong> following
-              </div>
-            </div>
-
-            <p className="profile-birthday">{profile.bio}</p>
-          </div>
-        </section>
-
-        {/* Own profile actions */}
-        <div className="profile-buttons">
-          <button
-            type="button"
-            className="profile-edit-button"
-            onClick={openEditProfile}
-          >
-            Edit profile
-          </button>
-
-          <button
-            type="button"
-            className="profile-archive-button"
-            onClick={() => setShowArchive(true)}
-          >
-            View archive
-          </button>
-        </div>
-
-        {/* Story highlight */}
-        <section className="profile-highlights">
-          <button
-            type="button"
-            className="story-highlight"
-            onClick={() =>
-              alert("Story creation can be connected to your backend next.")
-            }
-            aria-label="Add new story highlight"
-          >
-            <div className="story-circle">
-              <Plus size={38} strokeWidth={1.2} />
-            </div>
-            <span>New</span>
-          </button>
-        </section>
-
-        {/* Profile tabs */}
-        <nav className="profile-navigation" aria-label="Profile tabs">
-          {tabs.map(({ id, label, Icon }) => (
-            <button
-              type="button"
-              key={id}
-              className={`profile-tab ${activeTab === id ? "selected" : ""}`}
-              onClick={() => setActiveTab(id)}
-              aria-label={label}
-              title={label}
-            >
-              <Icon size={20} strokeWidth={1.8} />
-            </button>
-          ))}
-        </nav>
-
-        {/* Posts gallery */}
-        {activeTab === "posts" ? (
-          <section className="profile-gallery" aria-label="Posts gallery">
-            {initialPosts.map((image, index) => (
-              <button
-                type="button"
-                className="gallery-item"
-                key={image}
-                onClick={() =>
-                  alert(
-                    `Post ${index + 1} selected. Post details can be added next.`,
-                  )
-                }
-                aria-label={`Open post ${index + 1}`}
-              >
-                <img
-                  src={image}
-                  alt={`Profile post ${index + 1}`}
-                  loading="lazy"
-                />
-              </button>
-            ))}
-          </section>
+    <div className="min-h-screen font-sans text-zinc-300">
+      <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+        {profileLoading ? (
+          <ProfileHeaderSkeleton />
+        ) : profileError || !profile ? (
+          <ProfileErrorState
+            message={profileError ?? "This profile could not be found."}
+            onRetry={reload}
+          />
         ) : (
-          <section className="profile-empty-state">
-            {activeTab === "saved" && <Bookmark size={32} />}
-            {activeTab === "reposts" && <Repeat2 size={32} />}
-            {activeTab === "tagged" && <ContactRound size={32} />}
+          <ProfileHeader profile={profile} postCount={postCount} onShowConnections={setConnections}>
+            <ProfileActionBar
+              isOwner={isOwner}
+              isRecruiter={isRecruiter}
+              isCandidate={(currentUser?.role ?? profile.role) === "candidate"}
+              onEditProfile={() => navigate("/edit-profile")}
+              onAddPost={() => setDialog("post")}
+              onAddJobPost={() => setDialog("job")}
+              onShowResumes={() => setShowResumes(true)}
+              onRequestRecruiter={() => void requestRecruiterAccess()}
+              recruiterRequestPending={recruiterRequestPending || requestingRecruiter}
+              followAction={currentUser && !isOwner && profile._id === profileId.toLowerCase() ? {
+                isFollowing: Boolean(profile.isFollowing),
+                pending: changingFollow,
+                onToggle: () => void toggleFollow(),
+              } : undefined}
+              onMessage={() => setDialog("message")}
+            />
+          </ProfileHeader>
+        )}
 
-            <h2>
-              {activeTab === "saved"
-                ? "Saved"
-                : activeTab === "reposts"
-                  ? "Reposts"
-                  : "Photos of you"}
-            </h2>
+        {isRecruiter && (
+          <div className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xl">
+            <Button
+              type="button"
+              onClick={() => setView("posts")}
+              aria-pressed={view === "posts"}
+              className={`h-9 rounded-lg px-4 text-sm font-medium transition-all duration-300 ${
+                view === "posts"
+                  ? "border border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
+                  : "border border-transparent bg-transparent text-zinc-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
+              }`}
+            >
+              <FileText className="size-4" aria-hidden="true" />
+              Posts
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setView("jobs")}
+              aria-pressed={view === "jobs"}
+              className={`h-9 rounded-lg px-4 text-sm font-medium transition-all duration-300 ${
+                view === "jobs"
+                  ? "border border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
+                  : "border border-transparent bg-transparent text-zinc-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
+              }`}
+            >
+              <BriefcaseBusiness className="size-4" aria-hidden="true" />
+              Job Posts
+            </Button>
+          </div>
+        )}
 
-            <p>
-              {activeTab === "saved"
-                ? "Posts you save will appear here."
-                : activeTab === "reposts"
-                  ? "Posts you repost will appear here."
-                  : "Photos you're tagged in will appear here."}
-            </p>
-          </section>
+        {profileLoading ? (
+          <ProfileSkeleton />
+        ) : view === "jobs" && isRecruiter ? (
+          <RecruiterJobPostsSection
+            jobs={jobs}
+            isLoading={jobsLoading}
+            error={jobsError}
+            onRetry={reload}
+            recruiterName={profile?.name ?? "This recruiter"}
+          />
+        ) : (
+          <ProfilePostsSection
+            posts={posts}
+            author={profile ?? {
+              _id: profileId,
+              name: "Profile",
+              role: "candidate",
+            }}
+            isOwner={isOwner}
+            isLoading={postsLoading}
+            error={postsError}
+            onRetry={reload}
+          />
         )}
       </div>
 
-      {/* Edit profile modal */}
-      {showEdit && (
-        <div className="profile-modal-backdrop" onClick={closeEditProfile}>
-          <section
-            className="profile-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-profile-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="profile-modal-heading">
-              <h2 id="edit-profile-heading">Edit profile</h2>
-
-              <button
-                type="button"
-                className="modal-close"
-                onClick={closeEditProfile}
-                aria-label="Close edit profile"
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            <form onSubmit={saveProfile}>
-              {/* Profile photo preview and upload */}
-              <div className="change-photo-section">
-                <img
-                  className="change-photo-preview"
-                  src={selectedPhoto || form.image}
-                  alt="Profile photo preview"
-                />
-
-                <div className="change-photo-actions">
-                  <strong>{form.username || "Your profile"}</strong>
-
-                  <button
-                    type="button"
-                    className="change-photo-button"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <ImagePlus size={16} />
-                    Change photo
-                  </button>
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={handlePhotoChange}
-                  />
-
-                  <span className="photo-help">
-                    JPG, PNG or other image formats · Max 5 MB
-                  </span>
-                </div>
-              </div>
-
-              {photoError && (
-                <p className="photo-error" role="alert">
-                  {photoError}
-                </p>
-              )}
-
-              <label htmlFor="edit-username">Username</label>
-              <input
-                id="edit-username"
-                type="text"
-                required
-                maxLength={30}
-                value={form.username}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    username: event.target.value,
-                  })
-                }
-              />
-
-              <label htmlFor="edit-name">Name</label>
-              <input
-                id="edit-name"
-                type="text"
-                required
-                maxLength={60}
-                value={form.name}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    name: event.target.value,
-                  })
-                }
-              />
-
-              <label htmlFor="edit-bio">Bio</label>
-              <textarea
-                id="edit-bio"
-                rows={3}
-                maxLength={150}
-                value={form.bio}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    bio: event.target.value,
-                  })
-                }
-              />
-
-              <label className="photo-url-label" htmlFor="edit-image">
-                Or enter a profile photo URL
-              </label>
-              <input
-                id="edit-image"
-                type="url"
-                value={selectedPhoto ? "" : form.image}
-                placeholder="https://example.com/photo.jpg"
-                onChange={(event) => {
-                  setSelectedPhoto(null);
-                  setForm({
-                    ...form,
-                    image: event.target.value,
-                  });
-                }}
-              />
-
-              <button className="save-profile-button" type="submit">
-                Save changes
-              </button>
-            </form>
-          </section>
-        </div>
+      {dialog && (
+        <ProfileActionDialog
+          mode={dialog}
+          receiverId={profileId}
+          receiverName={profile?.name}
+          onClose={() => setDialog(null)}
+          onSuccess={handleDialogSuccess}
+        />
       )}
-
-      {/* Archive modal */}
-      {showArchive && (
-        <div
-          className="profile-modal-backdrop"
-          onClick={() => setShowArchive(false)}
-        >
-          <section
-            className="profile-modal archive-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="profile-modal-heading">
-              <h2 id="archive-heading">Archive</h2>
-
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setShowArchive(false)}
-                aria-label="Close archive"
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            <p>Your archived posts and stories will appear here.</p>
-          </section>
-        </div>
+      {connections && profileId && (
+        <ProfileConnectionsDialog key={`${profileId}:${connections}`} userId={profileId} mode={connections} onClose={() => setConnections(null)} />
       )}
-    </main>
+      {showResumes && isOwner && profile?.role === "candidate" && (
+        <ProfileResumesDialog onClose={() => setShowResumes(false)} />
+      )}
+    </div>
   );
 }
-
-export default ProfilePage;

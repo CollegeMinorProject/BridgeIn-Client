@@ -11,7 +11,7 @@ import type { AuthStep } from "../LogInConsts";
 
 export function ErrorText({ message }: { message: string | null }) {
   if (!message) return null;
-  return <p className="-mt-1 text-center text-sm text-red-400">{message}</p>;
+  return <p role="alert" className="rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-200">{message}</p>;
 }
 
 export function SubmitButton({
@@ -25,7 +25,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={busy}
-      className="mt-2 flex h-10 items-center justify-center gap-2 rounded-lg bg-violet-600 font-medium text-zinc-100 shadow-lg shadow-violet-500/20 transition-all duration-300 hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+      className="mt-1 flex h-11 items-center justify-center gap-2 rounded-lg bg-violet-600 font-medium text-zinc-100 shadow-lg shadow-violet-500/20 transition-all duration-300 hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {busy && <Loader2 size={16} className="animate-spin" />}
       {`${label}`}
@@ -77,15 +77,6 @@ export function AuthFooter({
   const isLogin = mode === "login";
   return (
     <>
-      <p className="mt-6 text-center text-sm text-zinc-400">
-        {isLogin ? "Don't have an account? " : "Already have an account? "}
-        <button
-          className="font-medium text-violet-400 transition-colors duration-300 hover:text-violet-300"
-          onClick={onSwitch}
-        >
-          {isLogin ? "Sign up" : "Log in"}
-        </button>
-      </p>
       <div className="mt-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-white/10" />
         <span className="text-xs text-zinc-500">OR</span>
@@ -94,6 +85,16 @@ export function AuthFooter({
       <div className="mt-4">
         <GoogleSignInButton onClick={onGoogleClick} />
       </div>
+      <p className="mt-6 text-center text-sm text-zinc-400">
+        {isLogin ? "Don't have an account? " : "Already have an account? "}
+        <button
+          type="button"
+          className="font-medium text-violet-400 transition-colors duration-300 hover:text-violet-300"
+          onClick={onSwitch}
+        >
+          {isLogin ? "Sign up" : "Log in"}
+        </button>
+      </p>
     </>
   );
 }
@@ -242,28 +243,6 @@ export function ResetPasswordStep({
         onChange={setConfirmNewPassword}
         autoComplete="new-password"
       />
-      <ResendLink onClick={onResend} disabled={submitting} />
-    </>
-  );
-}
-export function sendLogInOTPStep({
-  otp,
-  setOtp,
-  onResend,
-  submitting,
-}: {
-  otp: string;
-  setOtp: (v: string) => void;
-  newPassword: string;
-  setNewPassword: (v: string) => void;
-  confirmNewPassword: string;
-  setConfirmNewPassword: (v: string) => void;
-  onResend: () => void;
-  submitting: boolean;
-}) {
-  return (
-    <>
-      <OtpField value={otp} onChange={setOtp} />
       <ResendLink onClick={onResend} disabled={submitting} />
     </>
   );

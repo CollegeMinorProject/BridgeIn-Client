@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import axios from "axios";
 import axiosCall from "../lib/axiosCall";
 import { authRoutes } from "@/lib/apiConfig";
@@ -143,7 +144,7 @@ export function useAuth(): UseAuthReturn {
           authRoutes.register,
           credentials,
         );
-        alert("OTP Sent for verification");
+        toast.success("Verification code sent");
         return data;
       }),
     [run],
@@ -160,7 +161,7 @@ export function useAuth(): UseAuthReturn {
         await signInWithToken(data.data.accessToken);
         return true;
       });
-      if (result) alert("Registration successful!");
+      if (result) toast.success("Registration successful");
       return result ?? false;
     },
     [run, signInWithToken],

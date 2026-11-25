@@ -93,7 +93,14 @@ export const usePearStore = create<PearState>()(
       },
 
       resetPear: () => {
-        get().pear?.close();
+        const { pear, remoteStream } = get();
+        if (pear) {
+          pear.ontrack = null;
+          pear.onicecandidate = null;
+          pear.onnegotiationneeded = null;
+          pear.close();
+        }
+        remoteStream?.getTracks().forEach((track) => track.stop());
         set({ pear: null, remoteStream: null }, false, "pear/reset");
       },
     }),

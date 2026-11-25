@@ -26,12 +26,13 @@ export function EmailField({
         <Input
           id="email"
           type="email"
+          autoComplete="email"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="you@example.com"
           autoFocus={autoFocus}
           required
-          className="h-10 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
+          className="h-11 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
         />
       </div>
     </div>
@@ -71,7 +72,7 @@ export function UsernameField({
           minLength={6}
           pattern="^[A-Za-z]+[A-Za-z0-9]*$"
           title="Must be at least 6 characters, start with a letter, and contain only letters and numbers."
-          className="h-10 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
+          className="h-11 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-400/40 focus-visible:bg-white/8 focus-visible:ring-2 focus-visible:ring-violet-500/40"
         />
       </div>
     </div>
@@ -113,7 +114,7 @@ export function PasswordField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required
-          className="h-10 w-full rounded-lg border border-white/10 bg-white/5 pl-3 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-violet-400/40 focus:bg-white/8 focus:ring-2 focus:ring-violet-500/40"
+          className="h-11 w-full rounded-lg border border-white/10 bg-white/5 pl-3 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-violet-400/40 focus:bg-white/8 focus:ring-2 focus:ring-violet-500/40"
         />
         <button
           type="button"
@@ -156,7 +157,7 @@ export function GoogleSignInButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 font-medium text-zinc-100 backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:bg-white/8"
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 text-sm font-medium text-zinc-100 backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
     >
       <GoogleIcon />
       Continue with Google

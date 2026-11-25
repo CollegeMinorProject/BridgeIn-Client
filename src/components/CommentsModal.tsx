@@ -1,333 +1,177 @@
+import { Dialog } from "@base-ui/react/dialog";
+import { LoaderCircle, Send, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import axiosCall from "@/lib/axiosCall";
+import type { ApiEnvelope } from "@/pages/Profile/types";
+import { errorMessage, formatRelativeTime } from "@/pages/Profile/utils";
 
-import { useEffect, useState, type FormEvent } from "react";
-
-interface CommentUser {
-  _id: string;
-  name: string;
-  avatar?: string;
-}
-
-interface Comment {
+type Comment = {
   _id: string;
   text: string;
-  commenter_id: CommentUser;
+  commenter_id: { _id: string; name: string; avatar?: string } | null;
   createdAt: string;
-}
+};
+type CommentPage = { comments: Comment[]; nextCursor: string | null };
 
 interface CommentsModalProps {
   postId: string;
   postImage?: string;
   postText?: string;
-  isLoggedIn: boolean;
-  accessToken?: string | null;
-
-  // Supply the actual URLs from your comment routes.
-  commentsUrl: string;
-  addCommentUrl: string;
-
-  onLogin: () => void;
-  onProfileClick: (userId: string) => void;
   onClose: () => void;
+  onCommentPosted?: () => void;
 }
 
-function extractComments(response: any): Comment[] {
-  // Supports common ApiResponse structures.
-  if (Array.isArray(response)) return response;
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response?.data?.data)) return response.data.data;
-  return [];
-}
-
-export default function CommentsModal({
-  postImage,
-  postText,
-  isLoggedIn,
-  accessToken,
-  commentsUrl,
-  addCommentUrl,
-  onLogin,
-  onProfileClick,
-  onClose,
-}: CommentsModalProps) {
+export default function CommentsModal({ postId, postImage, postText, onClose, onCommentPosted }: CommentsModalProps) {
+  const endpoint = `/post/${encodeURIComponent(postId)}/comments`;
+  const list = useRef<HTMLDivElement>(null);
+  const pageRequest = useRef<AbortController | null>(null);
+  const sendRequest = useRef(false);
+  const showNewComment = useRef(false);
+  const cursor = useRef<string | null | undefined>(undefined);
   const [comments, setComments] = useState<Comment[]>([]);
-  const [newComment, setNewComment] = useState("");
+  const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [sendError, setSendError] = useState("");
+
+  const loadPage = useCallback(async () => {
+    if (pageRequest.current || cursor.current === null) return;
+    const controller = new AbortController();
+    pageRequest.current = controller;
+    setLoading(true);
+    setLoadError("");
+    try {
+      const { data } = await axiosCall.get<ApiEnvelope<CommentPage>>(endpoint, {
+        params: { before: cursor.current },
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      cursor.current = data.data.nextCursor;
+      setHasMore(cursor.current !== null);
+      setComments(current => {
+        const seen = new Set(current.map(comment => comment._id));
+        const older = data.data.comments.filter(comment => {
+          if (seen.has(comment._id)) return false;
+          seen.add(comment._id);
+          return true;
+        });
+        return [...current, ...older];
+      });
+    } catch (failure) {
+      if (!controller.signal.aborted) setLoadError(errorMessage(failure, "Could not load comments."));
+    } finally {
+      if (pageRequest.current === controller) {
+        pageRequest.current = null;
+        setLoading(false);
+      }
+    }
+  }, [endpoint]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const fetchComments = async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const response = await fetch(commentsUrl, {
-          method: "GET",
-          credentials: "include",
-        });
-
-        if (!response.ok) {
-          throw new Error("Could not load comments.");
-        }
-
-        const result = await response.json();
-
-        if (!cancelled) {
-          setComments(extractComments(result));
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Something went wrong."
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    fetchComments();
-
+    let active = true;
+    queueMicrotask(() => { if (active) void loadPage(); });
     return () => {
-      cancelled = true;
+      active = false;
+      pageRequest.current?.abort();
+      pageRequest.current = null;
     };
-  }, [commentsUrl]);
+  }, [loadPage]);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  useLayoutEffect(() => {
+    if (!showNewComment.current) return;
+    showNewComment.current = false;
+    list.current?.scrollTo({ top: 0 });
+  }, [comments]);
+
+  function maybeLoadMore(element: HTMLDivElement) {
+    const distance = element.scrollHeight - element.clientHeight;
+    if (hasMore && !loadError && distance > 0 && element.scrollTop / distance > 0.7) {
+      void loadPage();
+    }
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!isLoggedIn || !accessToken) {
-      onLogin();
-      return;
-    }
-
-    const text = newComment.trim();
-
-    if (!text || submitting) return;
-
-    setSubmitting(true);
-    setError("");
-
+    const text = draft.trim();
+    if (!text || sendRequest.current) return;
+    sendRequest.current = true;
+    setSending(true);
+    setSendError("");
     try {
-      const response = await fetch(addCommentUrl, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ text }),
-      });
-
-      if (response.status === 401) {
-        onLogin();
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error("Unable to add your comment.");
-      }
-
-      const result = await response.json();
-
-      // The create endpoint currently returns the comment document.
-      const createdComment: Comment =
-        result?.data?.data ?? result?.data ?? result;
-
-      if (!createdComment?._id) {
-        throw new Error(
-          "Comment was saved, but the response format was unexpected."
-        );
-      }
-
-      // Fetch again so the newly added comment includes populated user data.
-      const refreshResponse = await fetch(commentsUrl, {
-        credentials: "include",
-      });
-
-      if (refreshResponse.ok) {
-        const refreshed = await refreshResponse.json();
-        setComments(extractComments(refreshed));
-      } else {
-        setComments((previous) => [createdComment, ...previous]);
-      }
-
-      setNewComment("");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
-      );
+      const { data } = await axiosCall.post<ApiEnvelope<Comment>>(endpoint, { text });
+      const saved = data.data;
+      showNewComment.current = true;
+      setComments(current => [saved, ...current.filter(comment => comment._id !== saved._id)]);
+      setDraft("");
+      onCommentPosted?.();
+    } catch (failure) {
+      setSendError(errorMessage(failure, "Could not send your comment."));
     } finally {
-      setSubmitting(false);
+      sendRequest.current = false;
+      setSending(false);
     }
-  };
-
-  const formatDate = (date: string) => {
-    const elapsed = Date.now() - new Date(date).getTime();
-    const minutes = Math.floor(elapsed / 60000);
-
-    if (minutes < 1) return "Just now";
-    if (minutes < 60) return `${minutes}m`;
-
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h`;
-
-    const days = Math.floor(hours / 24);
-    return `${days}d`;
-  };
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-5"
-      onClick={onClose}
-    >
-      <div
-        className="relative flex h-[90vh] w-full max-w-6xl overflow-hidden rounded-xl bg-[#202126] text-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* Post image */}
-        <div className="hidden w-1/2 items-center justify-center bg-black md:flex">
-          {postImage ? (
-            <img
-              src={postImage}
-              alt="Post"
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <div className="p-8 text-gray-400">{postText}</div>
-          )}
-        </div>
-
-        {/* Comments panel */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Header */}
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-gray-700 px-5">
-            <h2 className="font-semibold">Comments</h2>
-
-            <button
-              onClick={onClose}
-              className="text-2xl text-gray-400 hover:text-white"
-              aria-label="Close comments"
-            >
-              &times;
-            </button>
-          </div>
-
-          {/* Mobile post preview */}
-          {postImage && (
-            <div className="h-40 shrink-0 bg-black md:hidden">
-              <img
-                src={postImage}
-                alt="Post"
-                className="h-full w-full object-contain"
-              />
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-60 bg-black/70 backdrop-blur-sm" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 flex h-[min(78dvh,44rem)] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-white/10 bg-[#12121A] font-sans text-zinc-100 shadow-2xl outline-none">
+          {postImage && <div className="hidden w-1/2 shrink-0 items-center bg-black/30 md:flex"><img src={postImage} alt="Post image" className="max-h-full w-full object-contain" /></div>}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+              <Dialog.Title className="text-lg font-semibold">Comments</Dialog.Title>
+              <Dialog.Close render={<Button type="button" variant="ghost" size="icon" aria-label="Close" className="rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white" />}>
+                <X aria-hidden="true" />
+              </Dialog.Close>
+            </header>
+            <div ref={list} onScroll={event => maybeLoadMore(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [overflow-anchor:none]">
+              {postText && <Dialog.Description className="mb-4 border-b border-white/10 pb-3 text-sm break-words whitespace-pre-wrap text-zinc-300">{postText}</Dialog.Description>}
+              {!loading && !comments.length && !loadError && <p className="text-sm text-zinc-400">No comments yet.</p>}
+              <ul className="space-y-4">
+                {comments.map(comment => {
+                  const author = comment.commenter_id;
+                  return (
+                    <li key={comment._id} className="flex items-start gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-violet-500/15 text-sm text-violet-200">
+                        {author?.avatar ? <img src={author.avatar} alt="" className="size-full object-cover" /> : author?.name[0]?.toUpperCase() ?? "?"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          {author ? <Link to={`/profile/${author._id}`} onClick={onClose} className="text-sm font-semibold hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-violet-400">{author.name}</Link>
+                            : <span className="text-sm font-semibold">Deleted user</span>}
+                          <time dateTime={comment.createdAt} className="text-xs text-zinc-400">{formatRelativeTime(comment.createdAt)}</time>
+                        </div>
+                        <p className="mt-0.5 text-sm break-words whitespace-pre-wrap text-zinc-200">{comment.text}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {loading && <p role="status" className="mt-3 text-sm text-zinc-400">Loading comments…</p>}
+              {loadError && <p role="alert" className="mt-3 text-sm text-red-300">{loadError}</p>}
+              {!loading && (loadError || hasMore) && <Button type="button" variant="ghost" onClick={() => void loadPage()} className="mt-3 rounded-lg text-violet-200 hover:bg-violet-500/15 hover:text-violet-100">{loadError ? "Try Again" : "Load Older Comments"}</Button>}
             </div>
-          )}
-
-          {/* Comment list */}
-          <div className="flex-1 space-y-6 overflow-y-auto p-5">
-            {postText && (
-              <div className="border-b border-gray-700 pb-4 text-sm text-gray-300">
-                {postText}
+            <form onSubmit={send} className="border-t border-white/10 p-3 sm:p-4">
+              {sendError && <p role="alert" className="mb-2 text-sm text-red-300">{sendError}</p>}
+              <div className="flex gap-2">
+                <Input aria-label="Comment" placeholder="Write a comment…" value={draft} maxLength={1000} disabled={sending}
+                  onChange={event => setDraft(event.target.value)} className="h-10 rounded-lg border-white/10 bg-white/5 text-base text-zinc-100 focus-visible:ring-violet-400" />
+                <Button type="submit" disabled={sending || !draft.trim()} aria-busy={sending}
+                  className="h-10 rounded-lg bg-violet-600 px-3 text-white hover:bg-violet-500 focus-visible:ring-violet-400">
+                  {sending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
+                  Send
+                </Button>
               </div>
-            )}
-
-            {loading && (
-              <p className="text-center text-sm text-gray-400">
-                Loading comments...
-              </p>
-            )}
-
-            {!loading && comments.length === 0 && !error && (
-              <div className="flex h-full flex-col items-center justify-center text-center">
-                <h3 className="text-lg font-semibold">No comments yet</h3>
-                <p className="mt-2 text-sm text-gray-400">
-                  Be the first to comment.
-                </p>
-              </div>
-            )}
-
-            {comments.map((comment) => (
-              <div key={comment._id} className="flex gap-3">
-                <button
-                  onClick={() =>
-                    comment.commenter_id?._id &&
-                    onProfileClick(comment.commenter_id._id)
-                  }
-                  className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-gray-700"
-                  aria-label="Open commenter profile"
-                >
-                  {comment.commenter_id?.avatar ? (
-                    <img
-                      src={comment.commenter_id.avatar}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-full items-center justify-center text-sm">
-                      {comment.commenter_id?.name?.[0] ?? "?"}
-                    </span>
-                  )}
-                </button>
-
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm">
-                    <button
-                      onClick={() =>
-                        comment.commenter_id?._id &&
-                        onProfileClick(comment.commenter_id._id)
-                      }
-                      className="mr-2 font-semibold hover:text-gray-300"
-                    >
-                      {comment.commenter_id?.name ?? "Unknown user"}
-                    </button>
-                    {comment.text}
-                  </p>
-
-                  <span className="mt-2 block text-xs text-gray-400">
-                    {formatDate(comment.createdAt)}
-                  </span>
-                </div>
-              </div>
-            ))}
-
-            {error && (
-              <p className="text-sm text-red-400">{error}</p>
-            )}
+            </form>
           </div>
-
-          {/* Add comment */}
-          <form
-            onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-3 border-t border-gray-700 p-4"
-          >
-            <input
-              type="text"
-              value={newComment}
-              onChange={(event) => setNewComment(event.target.value)}
-              onFocus={() => {
-                if (!isLoggedIn) onLogin();
-              }}
-              placeholder={
-                isLoggedIn ? "Add a comment..." : "Log in to comment..."
-              }
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
-              maxLength={1000}
-            />
-
-            <button
-              type="submit"
-              disabled={submitting || !newComment.trim()}
-              className="font-semibold text-blue-400 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {submitting ? "Posting..." : "Post"}
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
-
