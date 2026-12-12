@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { BriefcaseBusiness, FileText, MessageSquare, Pencil, Plus, UserCheck, UserMinus, UserPlus } from "lucide-react";
 
@@ -5,7 +6,6 @@ interface ProfileActionBarProps {
   isOwner: boolean;
   isRecruiter: boolean;
   isCandidate: boolean;
-  onEditProfile: () => void;
   onAddPost: () => void;
   onAddJobPost: () => void;
   onShowResumes: () => void;
@@ -19,14 +19,13 @@ interface ProfileActionBarProps {
   onMessage: () => void;
 }
 
-const glassButton =
-  "h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-sm font-medium text-zinc-100 hover:border-white/20 hover:bg-white/[0.08] focus-visible:ring-violet-500/50";
+const actionClass =
+  "min-h-11 touch-manipulation gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
 
 export default function ProfileActionBar({
   isOwner,
   isRecruiter,
   isCandidate,
-  onEditProfile,
   onAddPost,
   onAddJobPost,
   onShowResumes,
@@ -39,37 +38,33 @@ export default function ProfileActionBar({
     <div className="flex flex-wrap items-center gap-2">
       {isOwner ? (
         <>
-          <Button type="button" onClick={onEditProfile} className={glassButton}>
-            <Pencil className="size-4" aria-hidden="true" />
+          <Button variant="outline" nativeButton={false} render={<Link to="/edit-profile" />} className={actionClass}>
+            <Pencil data-icon="inline-start" aria-hidden="true" />
             Edit Profile
           </Button>
           <Button
             type="button"
             onClick={onAddPost}
-            className="h-10 rounded-lg bg-violet-600 px-4 text-sm font-medium text-white hover:bg-violet-500 focus-visible:ring-violet-400/50"
+            className={actionClass}
           >
-            <Plus className="size-4" aria-hidden="true" />
+            <Plus data-icon="inline-start" aria-hidden="true" />
             Add Post
           </Button>
           {isCandidate && (
-          <>
-            <Button type="button" onClick={onShowResumes} className={glassButton}>
-              <FileText className="size-4" aria-hidden="true" />
-              Show Resumes
-            </Button>
-            <Button type="button" onClick={onRequestRecruiter} disabled={recruiterRequestPending} className={glassButton}>
-              <UserCheck className="size-4" aria-hidden="true" />
-              {recruiterRequestPending ? "Recruiter Request Pending" : "Request Recruiter Access"}
-            </Button>
-          </>
-        )}
-        {isRecruiter && (
-            <Button
-              type="button"
-              onClick={onAddJobPost}
-              className="h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-sm font-medium text-zinc-100 hover:bg-white/10 focus-visible:ring-violet-400"
-            >
-              <BriefcaseBusiness className="size-4" aria-hidden="true" />
+            <>
+              <Button type="button" onClick={onShowResumes} variant="outline" className={actionClass}>
+                <FileText data-icon="inline-start" aria-hidden="true" />
+                Show Resumes
+              </Button>
+              <Button type="button" onClick={onRequestRecruiter} disabled={recruiterRequestPending} variant="outline" className={actionClass}>
+                <UserCheck data-icon="inline-start" aria-hidden="true" />
+                {recruiterRequestPending ? "Recruiter Request Pending" : "Request Recruiter Access"}
+              </Button>
+            </>
+          )}
+          {isRecruiter && (
+            <Button type="button" onClick={onAddJobPost} variant="outline" className={actionClass}>
+              <BriefcaseBusiness data-icon="inline-start" aria-hidden="true" />
               Add Job Post
             </Button>
           )}
@@ -82,20 +77,20 @@ export default function ProfileActionBar({
               onClick={followAction.onToggle}
               disabled={followAction.pending}
               aria-busy={followAction.pending}
-              className={glassButton}
+              variant="outline" className={actionClass}
             >
               {followAction.isFollowing
-                ? <UserMinus className="size-4" aria-hidden="true" />
-                : <UserPlus className="size-4" aria-hidden="true" />}
+                ? <UserMinus data-icon="inline-start" aria-hidden="true" />
+                : <UserPlus data-icon="inline-start" aria-hidden="true" />}
               {followAction.isFollowing ? "Unfollow" : "Follow"}
             </Button>
           )}
           <Button
             type="button"
             onClick={onMessage}
-            className={`${glassButton} border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25`}
+            className={actionClass}
           >
-            <MessageSquare className="size-4" aria-hidden="true" />
+            <MessageSquare data-icon="inline-start" aria-hidden="true" />
             Message
           </Button>
         </>

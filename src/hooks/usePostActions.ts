@@ -6,9 +6,9 @@ import { errorMessage } from "@/pages/Profile/utils";
 
 type Likes = { isLikedByMe: boolean; likesCount: number };
 
-export function usePostActions(postId: string, initial: Likes) {
+export function usePostActions(postId: string, initial: Likes, openComments = false) {
   const [likes, setLikes] = useState<Likes | null>(null);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(openComments);
   const [liking, setLiking] = useState(false);
   const request = useRef(false);
   const current = likes ?? initial;

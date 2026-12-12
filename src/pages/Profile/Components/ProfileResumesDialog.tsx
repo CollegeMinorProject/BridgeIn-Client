@@ -1,6 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { FileText, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,9 +12,9 @@ import { errorMessage } from "../utils";
 type Resume = { _id: string; name: string; uploadedAt?: string };
 type ResumeList = { resumes: Resume[]; limit: number };
 const endpoint = "/api/v1/resume";
-const secondary = "rounded-lg border border-white/10 bg-white/5 px-3 text-zinc-200 hover:bg-white/10 focus-visible:ring-violet-400";
-const primary = "rounded-lg bg-violet-600 px-3 text-white hover:bg-violet-500 focus-visible:ring-violet-400";
-const inputClass = "h-9 rounded-lg border-white/10 bg-white/5 text-zinc-100 focus-visible:ring-violet-400";
+const secondary = "min-h-11 rounded-lg border border-border bg-muted px-3 text-foreground hover:bg-accent focus-visible:ring-ring";
+const primary = "min-h-11 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/85 focus-visible:ring-ring";
+const inputClass = "h-9 rounded-lg border-border bg-muted text-foreground focus-visible:ring-ring";
 
 export default function ProfileResumesDialog({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<ResumeList | null>(null);
@@ -113,27 +114,32 @@ export default function ProfileResumesDialog({ onClose }: { onClose: () => void 
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-60 bg-black/70 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12121A] font-sans text-zinc-100 shadow-2xl outline-none">
-          <header className="flex items-center justify-between border-b border-white/10 p-4">
+        <Dialog.Backdrop className="fixed inset-0 z-60 bg-foreground/45 dark:bg-background/75" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover font-sans text-popover-foreground shadow-2xl outline-none">
+          <header className="flex items-center justify-between border-b border-border p-4">
             <div>
               <Dialog.Title className="text-lg font-semibold">Your Resumes</Dialog.Title>
-              {data && <Dialog.Description className="text-xs text-zinc-400">{data.resumes.length} of {data.limit} resumes</Dialog.Description>}
+              {data && <Dialog.Description className="text-xs text-muted-foreground">{data.resumes.length} of {data.limit} resumes</Dialog.Description>}
             </div>
             <Dialog.Close render={<Button type="button" variant="ghost" disabled={busy} className={secondary} aria-label="Close" />}><X aria-hidden="true" /></Dialog.Close>
           </header>
-          <div className="min-h-0 overflow-y-auto p-4">
-            {!data && !error && <p role="status" className="text-sm text-zinc-400">Loading resumes…</p>}
-            {data?.resumes.length === 0 && <p className="text-sm text-zinc-400">You haven’t added a resume yet.</p>}
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-4">
+            {!data && !error && <p role="status" className="text-sm text-muted-foreground">Loading resumes…</p>}
+            {data?.resumes.length === 0 && <p className="text-sm text-muted-foreground">You haven’t added a resume yet.</p>}
             <ul className="space-y-2">
               {data?.resumes.map(item => (
-                <li key={item._id} className="rounded-lg border border-white/10 bg-white/5 p-3">
+                <li key={item._id} className="rounded-lg border border-border bg-muted p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <FileText className="size-4 shrink-0 text-violet-300" aria-hidden="true" />
+                    <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium" title={item.name}>{item.name}</p>
-                      {item.uploadedAt && <time dateTime={item.uploadedAt} className="text-xs text-zinc-400">{new Date(item.uploadedAt).toLocaleDateString()}</time>}
+                      {item.uploadedAt && <time dateTime={item.uploadedAt} className="text-xs text-muted-foreground">{new Date(item.uploadedAt).toLocaleDateString()}</time>}
                     </div>
+                    <Link to={`/profile/resumes/${encodeURIComponent(item._id)}`} target="_blank" rel="noopener noreferrer"
+                      aria-label={`Open PDF for ${item.name} (opens in a new tab)`}
+                      className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+                      Open PDF
+                    </Link>
                     <Button type="button" disabled={busy} aria-expanded={editing === item._id} onClick={() => {
                       setEditing(editing === item._id ? null : item._id);
                       setConfirmDelete(null);
@@ -146,15 +152,15 @@ export default function ProfileResumesDialog({ onClose }: { onClose: () => void 
                       <Input id={`resume-name-${item._id}`} name="name" defaultValue={item.name} required maxLength={100} disabled={busy} className={inputClass} />
                       <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={busy} className={primary}>Save Name</Button>
-                        <Button type="button" disabled={busy} onClick={() => setConfirmDelete(item._id)} className="rounded-lg bg-red-500/10 px-3 text-red-200 hover:bg-red-500/20">
+                        <Button type="button" disabled={busy} onClick={() => setConfirmDelete(item._id)} className="min-h-11 rounded-lg bg-destructive/10 px-3 text-foreground hover:bg-destructive/15">
                           <Trash2 aria-hidden="true" /> Delete Resume
                         </Button>
                       </div>
                       {confirmDelete === item._id && (
-                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-400/20 p-2 text-xs text-red-200">
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 p-2 text-xs text-foreground">
                           <p className="grow">Permanently delete {item.name}?</p>
                           <Button type="button" disabled={busy} onClick={() => setConfirmDelete(null)} className={secondary}>Keep Resume</Button>
-                          <Button type="button" disabled={busy} onClick={() => void remove(item._id)} className="rounded-lg bg-red-600 px-3 text-white hover:bg-red-500">Delete</Button>
+                          <Button type="button" disabled={busy} onClick={() => void remove(item._id)} className="min-h-11 rounded-lg bg-destructive px-3 text-destructive-foreground hover:bg-destructive/85">Delete</Button>
                         </div>
                       )}
                     </form>
@@ -164,15 +170,15 @@ export default function ProfileResumesDialog({ onClose }: { onClose: () => void 
             </ul>
             {error && !data && <Button type="button" className={secondary} onClick={() => { setError(""); setRetry(value => value + 1); }}>Try Again</Button>}
           </div>
-          {error && <p role="alert" className="border-t border-white/10 px-4 py-2 text-sm text-red-300">{error}</p>}
+          {error && <p role="alert" className="border-t border-border px-4 py-2 text-sm text-foreground">{error}</p>}
           {data && (
-            <footer className="border-t border-white/10 p-4">
-              {full ? <p role="status" className="text-sm text-violet-200">Max resume limit reached.</p>
+            <footer className="border-t border-border p-4">
+              {full ? <p role="status" className="text-sm text-secondary-foreground">Max resume limit reached.</p>
                 : adding ? (
                   <form onSubmit={upload} className="space-y-2">
                     <Label htmlFor="resume-pdf">Resume PDF</Label>
                     <Input id="resume-pdf" name="resume" type="file" accept=".pdf,application/pdf" required disabled={busy} className={inputClass} />
-                    <p className="text-xs text-zinc-400">PDF only, up to 1 MB.</p>
+                    <p className="text-xs text-muted-foreground">PDF only, up to 1 MB.</p>
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" disabled={busy} className={primary}>{busy ? "Working…" : "Upload Resume"}</Button>
                       <Button type="button" disabled={busy} onClick={() => { setAdding(false); setError(""); }} className={secondary}>Cancel</Button>

@@ -28,7 +28,7 @@ export default function ProtectedRoutes() {
   if (checked) return <Navigate to="/login" replace />;
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#0A0A0F] text-sm text-zinc-400">
+    <main className="grid min-h-dvh place-items-center bg-background text-sm text-muted-foreground">
       <p role="status">Checking your session…</p>
     </main>
   );

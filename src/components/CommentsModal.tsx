@@ -1,12 +1,15 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { LoaderCircle, Send, X } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { CircleAlert, LoaderCircle, MessageCircle, Send, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import axiosCall from "@/lib/axiosCall";
+import { cn } from "@/lib/utils";
 import type { ApiEnvelope } from "@/pages/Profile/types";
-import { errorMessage, formatRelativeTime } from "@/pages/Profile/utils";
+import { errorMessage, formatRelativeTime, getInitials } from "@/pages/Profile/utils";
 
 type Comment = {
   _id: string;
@@ -26,6 +29,7 @@ interface CommentsModalProps {
 
 export default function CommentsModal({ postId, postImage, postText, onClose, onCommentPosted }: CommentsModalProps) {
   const endpoint = `/post/${encodeURIComponent(postId)}/comments`;
+  const reducedMotion = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
   const pageRequest = useRef<AbortController | null>(null);
   const sendRequest = useRef(false);
@@ -38,6 +42,7 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [sendError, setSendError] = useState("");
+  const [sendStatus, setSendStatus] = useState("");
 
   const loadPage = useCallback(async () => {
     if (pageRequest.current || cursor.current === null) return;
@@ -102,12 +107,14 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
     sendRequest.current = true;
     setSending(true);
     setSendError("");
+    setSendStatus("");
     try {
       const { data } = await axiosCall.post<ApiEnvelope<Comment>>(endpoint, { text });
       const saved = data.data;
       showNewComment.current = true;
       setComments(current => [saved, ...current.filter(comment => comment._id !== saved._id)]);
       setDraft("");
+      setSendStatus("Comment posted.");
       onCommentPosted?.();
     } catch (failure) {
       setSendError(errorMessage(failure, "Could not send your comment."));
@@ -120,57 +127,137 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-60 bg-black/70 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 flex h-[min(78dvh,44rem)] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-white/10 bg-[#12121A] font-sans text-zinc-100 shadow-2xl outline-none">
-          {postImage && <div className="hidden w-1/2 shrink-0 items-center bg-black/30 md:flex"><img src={postImage} alt="Post image" className="max-h-full w-full object-contain" /></div>}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-              <Dialog.Title className="text-lg font-semibold">Comments</Dialog.Title>
-              <Dialog.Close render={<Button type="button" variant="ghost" size="icon" aria-label="Close" className="rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white" />}>
+        <Dialog.Backdrop className="fixed inset-0 z-60 bg-foreground/45 dark:bg-background/75" />
+        <Dialog.Viewport className="fixed inset-0 z-60 flex items-end justify-center sm:items-center sm:p-6">
+          <Dialog.Popup
+            render={<motion.div initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} />}
+            className={cn(
+              "grid h-[min(84dvh,43rem)] w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-t-2xl border border-border bg-popover font-sans text-popover-foreground shadow-2xl outline-none sm:h-[min(78dvh,43rem)] sm:rounded-xl",
+              postImage ? "max-w-5xl" : "max-w-xl",
+            )}
+          >
+            <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 sm:px-6">
+              <Dialog.Title className="text-lg font-semibold tracking-tight">Comments</Dialog.Title>
+              <Dialog.Close
+                render={<Button type="button" variant="ghost" size="icon" aria-label="Close comments"
+                  className="size-11 touch-manipulation rounded-lg text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none" />}
+              >
                 <X aria-hidden="true" />
               </Dialog.Close>
             </header>
-            <div ref={list} onScroll={event => maybeLoadMore(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [overflow-anchor:none]">
-              {postText && <Dialog.Description className="mb-4 border-b border-white/10 pb-3 text-sm break-words whitespace-pre-wrap text-zinc-300">{postText}</Dialog.Description>}
-              {!loading && !comments.length && !loadError && <p className="text-sm text-zinc-400">No comments yet.</p>}
-              <ul className="space-y-4">
-                {comments.map(comment => {
-                  const author = comment.commenter_id;
-                  return (
-                    <li key={comment._id} className="flex items-start gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-violet-500/15 text-sm text-violet-200">
-                        {author?.avatar ? <img src={author.avatar} alt="" className="size-full object-cover" /> : author?.name[0]?.toUpperCase() ?? "?"}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          {author ? <Link to={`/profile/${author._id}`} onClick={onClose} className="text-sm font-semibold hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-violet-400">{author.name}</Link>
-                            : <span className="text-sm font-semibold">Deleted user</span>}
-                          <time dateTime={comment.createdAt} className="text-xs text-zinc-400">{formatRelativeTime(comment.createdAt)}</time>
-                        </div>
-                        <p className="mt-0.5 text-sm break-words whitespace-pre-wrap text-zinc-200">{comment.text}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {loading && <p role="status" className="mt-3 text-sm text-zinc-400">Loading comments…</p>}
-              {loadError && <p role="alert" className="mt-3 text-sm text-red-300">{loadError}</p>}
-              {!loading && (loadError || hasMore) && <Button type="button" variant="ghost" onClick={() => void loadPage()} className="mt-3 rounded-lg text-violet-200 hover:bg-violet-500/15 hover:text-violet-100">{loadError ? "Try Again" : "Load Older Comments"}</Button>}
-            </div>
-            <form onSubmit={send} className="border-t border-white/10 p-3 sm:p-4">
-              {sendError && <p role="alert" className="mb-2 text-sm text-red-300">{sendError}</p>}
-              <div className="flex gap-2">
-                <Input aria-label="Comment" placeholder="Write a comment…" value={draft} maxLength={1000} disabled={sending}
-                  onChange={event => setDraft(event.target.value)} className="h-10 rounded-lg border-white/10 bg-white/5 text-base text-zinc-100 focus-visible:ring-violet-400" />
-                <Button type="submit" disabled={sending || !draft.trim()} aria-busy={sending}
-                  className="h-10 rounded-lg bg-violet-600 px-3 text-white hover:bg-violet-500 focus-visible:ring-violet-400">
-                  {sending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
-                  Send
-                </Button>
+
+            <div
+              ref={list}
+              role="region"
+              aria-label="Comment thread"
+              tabIndex={0}
+              onScroll={event => maybeLoadMore(event.currentTarget)}
+              className="min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [overflow-anchor:none]"
+            >
+              <div className={cn("min-h-full", postImage && "md:grid md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]")}>
+                {postImage && (
+                  <div className="grid place-items-center border-b border-border bg-muted md:sticky md:top-0 md:self-start md:border-r md:border-b-0">
+                    <img
+                      src={postImage}
+                      alt="Post attachment"
+                      width={640}
+                      height={480}
+                      className="h-44 w-full object-contain sm:h-52 md:h-[calc(min(78dvh,43rem)-7.5rem)]"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 px-4 py-4 sm:px-6 sm:py-5">
+                  {postText && (
+                    <Dialog.Description className="mb-5 border-b border-border pb-4 text-sm leading-relaxed break-words whitespace-pre-wrap">
+                      {postText}
+                    </Dialog.Description>
+                  )}
+                  {!loading && !comments.length && !loadError && (
+                    <div className="grid justify-items-center gap-2 px-3 py-8 text-center text-muted-foreground">
+                      <MessageCircle aria-hidden="true" className="size-6" />
+                      <p className="text-sm font-medium">No comments yet.</p>
+                    </div>
+                  )}
+                  {comments.length > 0 && (
+                    <ul aria-label="Comments" className="divide-y divide-border">
+                      {comments.map(comment => {
+                        const author = comment.commenter_id;
+                        return (
+                          <li key={comment._id} className="flex items-start gap-3 py-4 first:pt-0">
+                            <Avatar aria-hidden="true" className="size-9 shrink-0">
+                              {author?.avatar && <AvatarImage src={author.avatar} alt="" />}
+                              <AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">
+                                {author ? getInitials(author.name) : "?"}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                {author ? (
+                                  <Link to={`/profile/${author._id}`} onClick={onClose}
+                                    className="rounded-sm text-sm font-semibold break-words underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                                    {author.name}
+                                  </Link>
+                                ) : <span className="text-sm font-semibold">Deleted user</span>}
+                                <time dateTime={comment.createdAt} className="text-xs text-muted-foreground">
+                                  {formatRelativeTime(comment.createdAt)}
+                                </time>
+                              </div>
+                              <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap">{comment.text}</p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {loading && (
+                    <p role="status" className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+                      <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> Loading comments…
+                    </p>
+                  )}
+                  {loadError && (
+                    <p role="alert" className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm break-words">
+                      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
+                      {loadError}
+                    </p>
+                  )}
+                  {!loading && (loadError || hasMore) && (
+                    <Button type="button" variant="ghost" onClick={() => void loadPage()}
+                      className="mt-2 h-11 touch-manipulation rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                      {loadError ? "Try Again" : "Load Older Comments"}
+                    </Button>
+                  )}
+                </div>
               </div>
-            </form>
-          </div>
-        </Dialog.Popup>
+            </div>
+
+            <footer className="border-t border-border bg-popover">
+              <form onSubmit={send} className={cn("px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6", postImage && "md:ml-auto md:w-[55%]")}>
+                {sendError && <p role="alert" className="mb-2 text-sm break-words">{sendError}</p>}
+                <p role="status" className="sr-only">{sendStatus}</p>
+                <div className="flex items-center gap-2">
+                  <Input
+                    aria-label="Comment"
+                    name="comment"
+                    autoComplete="off"
+                    placeholder="Write a comment…"
+                    value={draft}
+                    maxLength={1000}
+                    readOnly={sending}
+                    onChange={event => setDraft(event.target.value)}
+                    className="h-11 rounded-lg text-base focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none md:text-base"
+                  />
+                  <Button type="submit" disabled={sending || !draft.trim()} aria-busy={sending}
+                    className="h-11 touch-manipulation gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                    {sending
+                      ? <LoaderCircle data-icon="inline-start" aria-hidden="true" className="motion-safe:animate-spin" />
+                      : <Send data-icon="inline-start" aria-hidden="true" />}
+                    {sending ? "Sending…" : "Send"}
+                  </Button>
+                </div>
+              </form>
+            </footer>
+          </Dialog.Popup>
+        </Dialog.Viewport>
       </Dialog.Portal>
     </Dialog.Root>
   );

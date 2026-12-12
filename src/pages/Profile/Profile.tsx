@@ -1,7 +1,8 @@
+import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { BriefcaseBusiness, FileText } from "lucide-react";
 import axiosCall from "@/lib/axiosCall";
@@ -13,9 +14,10 @@ import ProfileHeader from "./Components/ProfileHeader";
 import ProfileConnectionsDialog from "./Components/ProfileConnectionsDialog";
 import ProfileResumesDialog from "./Components/ProfileResumesDialog";
 import ProfilePostsSection from "./Components/ProfilePostsSection";
-import ProfileSkeleton, {
+import {
   ProfileErrorState,
   ProfileHeaderSkeleton,
+  ProfilePostsSkeleton,
 } from "./Components/ProfileSkeleton";
 import RecruiterJobPostsSection from "./Components/RecruiterJobPostsSection";
 import type {
@@ -33,8 +35,8 @@ const POST_LIMIT = 20;
 const POST_PAGE = 1;
 
 export default function Profile() {
+  const reducedMotion = useReducedMotion();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const currentUser = useAuthTokenStore((state) => state.user);
   const currentRole = useAuthTokenStore((state) => state.role);
   const { StartFunction } = useAuth();
@@ -239,8 +241,12 @@ export default function Profile() {
   const postCount = posts.length > 0 ? posts.length : (profile?.postsCount ?? 0);
 
   return (
-    <div className="min-h-screen font-sans text-zinc-300">
-      <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+    <div className="min-h-screen font-sans text-foreground">
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mx-auto grid w-full max-w-260 gap-6 px-4 pt-6 pb-8 sm:px-6 sm:pt-9 xl:px-8 xl:pt-12"
+      >
         {profileLoading ? (
           <ProfileHeaderSkeleton />
         ) : profileError || !profile ? (
@@ -254,7 +260,6 @@ export default function Profile() {
               isOwner={isOwner}
               isRecruiter={isRecruiter}
               isCandidate={(currentUser?.role ?? profile.role) === "candidate"}
-              onEditProfile={() => navigate("/edit-profile")}
               onAddPost={() => setDialog("post")}
               onAddJobPost={() => setDialog("job")}
               onShowResumes={() => setShowResumes(true)}
@@ -271,38 +276,23 @@ export default function Profile() {
         )}
 
         {isRecruiter && (
-          <div className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xl">
-            <Button
-              type="button"
-              onClick={() => setView("posts")}
-              aria-pressed={view === "posts"}
-              className={`h-9 rounded-lg px-4 text-sm font-medium transition-all duration-300 ${
-                view === "posts"
-                  ? "border border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
-                  : "border border-transparent bg-transparent text-zinc-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
-              }`}
-            >
-              <FileText className="size-4" aria-hidden="true" />
-              Posts
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setView("jobs")}
-              aria-pressed={view === "jobs"}
-              className={`h-9 rounded-lg px-4 text-sm font-medium transition-all duration-300 ${
-                view === "jobs"
-                  ? "border border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
-                  : "border border-transparent bg-transparent text-zinc-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
-              }`}
-            >
-              <BriefcaseBusiness className="size-4" aria-hidden="true" />
-              Job Posts
-            </Button>
+          <div className="flex gap-1 border-b border-border" role="group" aria-label="Profile activity">
+            {([
+              { value: "posts", label: "Posts", icon: FileText },
+              { value: "jobs", label: "Job Posts", icon: BriefcaseBusiness },
+            ] as const).map(({ value, label, icon: Icon }) => (
+              <Button key={value} type="button" variant="ghost" onClick={() => setView(value)}
+                aria-pressed={view === value}
+                className="h-11 flex-1 touch-manipulation gap-2 rounded-t-lg border-b-2 px-4 text-sm text-muted-foreground transition-colors aria-pressed:border-b-primary aria-pressed:font-semibold aria-pressed:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:flex-none">
+                <Icon data-icon="inline-start" aria-hidden="true" />
+                {label}
+              </Button>
+            ))}
           </div>
         )}
 
         {profileLoading ? (
-          <ProfileSkeleton />
+          <ProfilePostsSkeleton />
         ) : view === "jobs" && isRecruiter ? (
           <RecruiterJobPostsSection
             jobs={jobs}
@@ -310,6 +300,7 @@ export default function Profile() {
             error={jobsError}
             onRetry={reload}
             recruiterName={profile?.name ?? "This recruiter"}
+            canApply={currentUser?.role === "candidate" && !isOwner}
           />
         ) : (
           <ProfilePostsSection
@@ -325,7 +316,7 @@ export default function Profile() {
             onRetry={reload}
           />
         )}
-      </div>
+      </motion.div>
 
       {dialog && (
         <ProfileActionDialog

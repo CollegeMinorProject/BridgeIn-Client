@@ -137,35 +137,35 @@ export default function Conversation({ conversationId, participant, online, sock
   const busy = Boolean(conversationId && !initialLoaded);
 
   return (
-    <section aria-label={`Chat with ${participant.name}`} className="flex min-h-0 min-w-0 flex-col rounded-xl border border-white/10 bg-white/5">
-      <header className="flex items-center gap-3 border-b border-white/10 px-3 py-3 sm:px-4">
-        <Button onClick={onBack} aria-label="Back to conversations" size="icon" variant="ghost" className="rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white md:hidden"><ArrowLeft aria-hidden="true" /></Button>
+    <section aria-label={`Chat with ${participant.name}`} className="flex min-h-0 min-w-0 flex-col rounded-xl border border-border bg-card">
+      <header className="flex items-center gap-3 border-b border-border px-3 py-3 sm:px-4">
+        <Button onClick={onBack} aria-label="Back to conversations" size="icon" variant="ghost" className="rounded-lg md:hidden"><ArrowLeft aria-hidden="true" /></Button>
         <ChatAvatar participant={participant} online={online} />
-        <h2 className="truncate font-semibold">{participant.name}</h2>
+        <h2 className="min-w-0 flex-1 truncate font-semibold">{participant.name}</h2>
       </header>
       <div ref={feed} onScroll={event => { if (event.currentTarget.scrollTop <= 50) void loadOlder(); }} className="min-h-0 flex-1 overflow-y-auto p-3 [overflow-anchor:none] sm:p-4">
-        {(loadingOlder || busy) && <div role="status" className="mb-3 h-8 w-40 animate-pulse rounded-lg bg-white/8"><span className="sr-only">Loading messages</span></div>}
-        {hasMore && !loadingOlder && <button type="button" onClick={loadOlder} disabled={!connected} className="mx-auto mb-3 block rounded-lg px-2 py-1 text-xs font-medium text-violet-300 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-violet-400">Load older messages</button>}
-        {!busy && !messages.length && !error && <p className="p-3 text-center text-sm text-zinc-400">Send a message to start the conversation.</p>}
+        {(loadingOlder || busy) && <div role="status" className="mb-3 h-8 w-40 motion-safe:animate-pulse rounded-lg bg-muted"><span className="sr-only">Loading messages</span></div>}
+        {hasMore && !loadingOlder && <button type="button" onClick={loadOlder} disabled={!connected} className="mx-auto mb-3 block rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Load older messages</button>}
+        {!busy && !messages.length && !error && <p className="p-3 text-center text-sm text-muted-foreground">Send a message to start the conversation.</p>}
         <ol aria-label="Messages" className="space-y-3">
           {messages.map(message => {
             const sent = message.senderId === userId;
             return (
               <li key={message._id} className={cn("flex", sent && "justify-end")}>
-                <div className={cn("max-w-[85%] rounded-xl border px-3 py-2 text-sm break-words text-zinc-100 sm:max-w-[75%]", sent ? "rounded-br-sm border-violet-400/25 bg-violet-500/20" : "rounded-bl-sm border-white/10 bg-[#12121A]", message.pending && "opacity-60")}>
+                <div className={cn("max-w-[85%] rounded-xl border px-3 py-2 text-sm wrap-anywhere sm:max-w-[75%]", sent ? "rounded-br-sm border-transparent bg-secondary text-secondary-foreground" : "rounded-bl-sm border-border bg-muted text-foreground")}>
                   {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
-                  {message.image && /^https?:\/\//i.test(message.image) && <a href={message.image} target="_blank" rel="noreferrer" className="text-violet-200 underline">Open attachment</a>}
-                  <time dateTime={message.createdAt} className="mt-1 block text-right text-[11px] text-zinc-400">{message.pending ? "Sending…" : new Date(message.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
+                  {message.image && /^https?:\/\//i.test(message.image) && <a href={message.image} target="_blank" rel="noreferrer" className="text-current underline underline-offset-2">Open attachment</a>}
+                  <time dateTime={message.createdAt} className={cn("mt-1 block text-right text-[11px]", !sent && "text-muted-foreground")}>{message.pending ? "Sending…" : new Date(message.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
                 </div>
               </li>
             );
           })}
         </ol>
       </div>
-      {error && <p role="alert" className="px-4 py-2 text-sm text-red-300">{error}</p>}
-      <form onSubmit={send} className="flex items-center gap-2 border-t border-white/10 p-3 sm:p-4">
-        <Input aria-label="Message" placeholder="Write a message…" value={draft} maxLength={4000} onChange={event => setDraft(event.target.value)} className="h-10 rounded-lg border-white/10 bg-white/5 text-base text-zinc-100 focus-visible:ring-violet-400" />
-        <Button type="submit" aria-label="Send message" disabled={!connected || sending || !draft.trim()} className="h-10 rounded-lg bg-violet-600 px-3 text-white hover:bg-violet-500 focus-visible:ring-violet-400">
+      {error && <p role="alert" className="px-4 py-2 text-sm bridgein-theme text-error-foreground">{error}</p>}
+      <form onSubmit={send} className="flex items-center gap-2 border-t border-border p-3 sm:p-4">
+        <Input aria-label="Message" placeholder="Write a message…" value={draft} maxLength={4000} onChange={event => setDraft(event.target.value)} className="h-10 rounded-lg bg-background text-base md:text-sm focus-visible:ring-ring" />
+        <Button type="submit" aria-label="Send message" disabled={!connected || sending || !draft.trim()} className="h-10 rounded-lg px-3 focus-visible:ring-ring">
           <Send aria-hidden="true" /><span className="hidden sm:inline">Send</span>
         </Button>
       </form>

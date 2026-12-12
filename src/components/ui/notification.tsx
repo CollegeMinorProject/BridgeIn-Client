@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,16 +19,19 @@ export function NotificationItem({ icon, children, createdAt, unread, busy, disa
 }) {
   return (
     <li className={cn(
-      "flex items-start gap-3 rounded-lg border border-transparent px-3 py-3 sm:items-center sm:px-4",
-      unread && "border-violet-400/20 bg-violet-500/10",
+      "flex min-w-0 items-start gap-3 px-3 py-3 sm:items-center sm:px-5 sm:py-4",
+      unread && "bg-secondary/25",
     )}>
       <span aria-hidden="true" className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 [&_svg]:size-4",
-        unread && "border-violet-400/25 bg-violet-500/15 text-violet-200",
+        "grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4",
+        unread && "bg-secondary text-secondary-foreground",
       )}>{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm leading-5 break-words text-zinc-100">{children}</p>
-        <time dateTime={createdAt} className="mt-1 block text-xs text-zinc-400">{timestamp.format(new Date(createdAt))}</time>
+        <p className="text-sm leading-5 wrap-anywhere">{children}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+          <time dateTime={createdAt} className="text-muted-foreground">{timestamp.format(new Date(createdAt))}</time>
+          {unread && <span className="font-medium text-primary">Unread</span>}
+        </div>
       </div>
       {unread && (
         <Button
@@ -40,9 +43,9 @@ export function NotificationItem({ icon, children, createdAt, unread, busy, disa
           aria-busy={busy}
           disabled={disabled || busy}
           onClick={onRead}
-          className="rounded-lg text-violet-200 hover:bg-violet-500/15 hover:text-violet-100 focus-visible:ring-violet-400"
+          className="size-11 touch-manipulation rounded-lg text-primary transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
         >
-          <Check aria-hidden="true" />
+          {busy ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Check aria-hidden="true" />}
         </Button>
       )}
     </li>

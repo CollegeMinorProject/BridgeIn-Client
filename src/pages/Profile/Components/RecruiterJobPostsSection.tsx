@@ -9,6 +9,7 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
+import ApplyToJob from "@/pages/JobPost/ApplyToJob";
 import type { RecruiterJob } from "../types";
 import { formatRelativeTime } from "../utils";
 import GlassCard from "./GlassCard";
@@ -20,9 +21,10 @@ interface RecruiterJobPostsSectionProps {
   error: string | null;
   onRetry: () => void;
   recruiterName: string;
+  canApply: boolean;
 }
 
-function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
+function JobCard({ job, canApply }: { job: RecruiterJob; canApply: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const posted = formatRelativeTime(job.createdAt);
   const requirements = Array.isArray(job.requirements)
@@ -30,39 +32,39 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
     : job.requirements?.split(/\n+/).filter(Boolean) ?? [];
 
   return (
-    <GlassCard hover glow={glow} className="flex h-full flex-col gap-4">
+    <GlassCard className="flex h-full flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 className="text-xl font-semibold leading-snug text-zinc-100">
+        <h3 className="min-w-0 text-lg font-semibold leading-snug wrap-anywhere text-foreground">
           {job.title}
         </h3>
         <Badge
           variant="outline"
           className={
             job.isOpen === false
-              ? "h-6 rounded-full border-white/10 bg-white/5 px-2.5 text-xs text-zinc-400"
-              : "h-6 rounded-full border-green-500/30 bg-green-500/10 px-2.5 text-xs text-green-400"
+              ? "h-6 rounded-full border-border bg-muted px-2.5 text-xs text-muted-foreground"
+              : "h-6 rounded-full border-border bg-secondary px-2.5 text-xs text-secondary-foreground"
           }
         >
           {job.isOpen === false ? "Closed" : "Open"}
         </Badge>
       </div>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-400">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm wrap-anywhere text-muted-foreground">
         {job.company_name && (
           <span className="inline-flex items-center gap-1.5">
-            <Building2 className="size-4 text-violet-400" aria-hidden="true" />
+            <Building2 className="size-4 text-primary" aria-hidden="true" />
             {job.company_name}
           </span>
         )}
         {job.location && (
           <span className="inline-flex items-center gap-1.5">
-            <MapPin className="size-4 text-cyan-400" aria-hidden="true" />
+            <MapPin className="size-4 text-primary" aria-hidden="true" />
             {job.location}
           </span>
         )}
         {posted && (
           <span className="inline-flex items-center gap-1.5">
-            <CalendarDays className="size-4 text-zinc-500" aria-hidden="true" />
+            <CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />
             {posted}
           </span>
         )}
@@ -72,7 +74,7 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
         {job.job_type && (
           <Badge
             variant="outline"
-            className="h-6 rounded-full border-cyan-400/30 bg-cyan-500/10 px-2.5 text-xs text-cyan-300"
+            className="h-6 rounded-full border-border bg-secondary px-2.5 text-xs text-primary"
           >
             {job.job_type}
           </Badge>
@@ -81,7 +83,7 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
           <Badge
             key={requirement}
             variant="outline"
-            className="h-6 max-w-full rounded-full border-white/10 bg-white/5 px-2.5 text-xs text-zinc-300"
+            className="h-6 max-w-full rounded-full border-border bg-muted px-2.5 text-xs text-foreground"
           >
             <span className="truncate">{requirement}</span>
           </Badge>
@@ -89,7 +91,7 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
         {!expanded && requirements.length > 2 && (
           <Badge
             variant="outline"
-            className="h-6 rounded-full border-white/10 bg-white/5 px-2.5 text-xs text-zinc-400"
+            className="h-6 rounded-full border-border bg-muted px-2.5 text-xs text-muted-foreground"
           >
             +{requirements.length - 2}
           </Badge>
@@ -101,13 +103,15 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
           src={job.image}
           alt=""
           loading="lazy"
-          className="h-36 w-full rounded-lg border border-white/10 object-cover"
+          width={640}
+          height={360}
+          className="h-36 w-full rounded-lg border border-border object-cover"
         />
       )}
 
       {job.description && (
         <p
-          className={`text-base font-normal leading-relaxed text-zinc-300 ${
+          className={`text-sm leading-relaxed wrap-anywhere text-foreground ${
             expanded ? "" : "line-clamp-3"
           }`}
         >
@@ -116,12 +120,12 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
       )}
 
       {expanded && requirements.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-white/10 bg-white/5 p-4">
-          <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-100">
-            <Users className="size-4 text-cyan-400" aria-hidden="true" />
+        <div className="space-y-2 rounded-lg border border-border bg-muted p-4">
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+            <Users className="size-4 text-primary" aria-hidden="true" />
             Requirements
           </span>
-          <ul className="list-inside list-disc space-y-1 text-sm text-zinc-400">
+          <ul className="list-inside list-disc space-y-1 text-sm wrap-anywhere text-muted-foreground">
             {requirements.map((requirement) => (
               <li key={requirement}>{requirement}</li>
             ))}
@@ -129,19 +133,20 @@ function JobCard({ job, glow }: { job: RecruiterJob; glow?: "cyan" }) {
         </div>
       )}
 
-      <div className="mt-auto border-t border-white/10 pt-4">
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Button
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="h-9 w-full rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-4 text-sm font-medium text-cyan-200 transition-all duration-300 hover:border-cyan-300/50 hover:bg-cyan-500/20"
+          className="h-11 flex-1 rounded-lg border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors motion-reduce:transition-none hover:border-ring hover:bg-accent"
         >
           {expanded ? "Hide Details" : "View Details"}
           <ChevronDown
-            className={`size-4 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
+            className={`size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         </Button>
+        {canApply && job.isOpen && <ApplyToJob jobId={job._id} jobTitle={job.title} triggerLabel="Apply Now" triggerClassName="h-11 rounded-lg px-3 text-sm transition-colors motion-reduce:transition-none" />}
       </div>
     </GlassCard>
   );
@@ -153,34 +158,19 @@ export default function RecruiterJobPostsSection({
   error,
   onRetry,
   recruiterName,
+  canApply,
 }: RecruiterJobPostsSectionProps) {
   return (
     <section aria-labelledby="recruiter-jobs-heading" className="space-y-4">
-      <div className="flex items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 backdrop-blur-xl">
-          <BriefcaseBusiness className="size-4 text-cyan-400" aria-hidden="true" />
-        </span>
-        <h2
-          id="recruiter-jobs-heading"
-          className="text-2xl font-semibold text-zinc-100"
-        >
-          Job Posts
-        </h2>
-        <Badge
-          variant="outline"
-          className="h-6 rounded-full border-white/10 bg-white/5 px-2.5 text-xs text-zinc-300"
-        >
-          {jobs.length}
-        </Badge>
-      </div>
+      <h2 id="recruiter-jobs-heading" className="text-xl font-semibold tracking-tight">Job Posts</h2>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy="true">
           {[0, 1].map((item) => (
             <GlassCard key={item} className="space-y-4">
-              <div className="h-6 w-2/3 animate-pulse rounded-lg bg-white/10" />
-              <div className="h-4 w-1/2 animate-pulse rounded-lg bg-white/10" />
-              <div className="h-20 w-full animate-pulse rounded-lg bg-white/10" />
+              <div className="h-6 w-2/3 motion-safe:animate-pulse rounded-lg bg-muted" />
+              <div className="h-4 w-1/2 motion-safe:animate-pulse rounded-lg bg-muted" />
+              <div className="h-20 w-full motion-safe:animate-pulse rounded-lg bg-muted" />
             </GlassCard>
           ))}
         </div>
@@ -188,21 +178,20 @@ export default function RecruiterJobPostsSection({
         <ProfileErrorState message={error} onRetry={onRetry} />
       ) : jobs.length === 0 ? (
         <GlassCard
-          glow="cyan"
           className="flex min-h-60 flex-col items-center justify-center gap-3 text-center"
         >
-          <span className="flex size-12 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/10">
-            <BriefcaseBusiness className="size-5 text-cyan-300" aria-hidden="true" />
+          <span className="flex size-12 items-center justify-center rounded-full border border-border bg-secondary">
+            <BriefcaseBusiness className="size-5 text-primary" aria-hidden="true" />
           </span>
-          <h3 className="text-xl font-semibold text-zinc-100">No job posts yet</h3>
-          <p className="max-w-sm text-sm text-zinc-400">
+          <h3 className="text-xl font-semibold text-foreground">No job posts yet</h3>
+          <p className="max-w-sm text-sm text-muted-foreground">
             {recruiterName} hasn't published any open roles.
           </p>
         </GlassCard>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {jobs.map((job, index) => (
-            <JobCard key={job._id} job={job} glow={index === 0 ? "cyan" : undefined} />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {jobs.map(job => (
+            <JobCard key={job._id} job={job} canApply={canApply} />
           ))}
         </div>
       )}

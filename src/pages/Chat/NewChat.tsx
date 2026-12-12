@@ -32,29 +32,29 @@ export default function NewChat({ socket, onSelect }: {
 
   return (
     <Dialog.Root open={open} onOpenChange={openDialog}>
-      <Dialog.Trigger render={<Button aria-label="New chat" size="icon" className="size-9 rounded-lg border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25" />}>
+      <Dialog.Trigger render={<Button aria-label="New chat" size="icon" className="size-11 rounded-lg touch-manipulation" />}>
         <Plus aria-hidden="true" />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-60 bg-black/65 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-[#12121A] p-5 font-sans text-zinc-100 shadow-2xl outline-none">
+        <Dialog.Backdrop className="fixed inset-0 z-60 bg-foreground/40 dark:bg-background/75 backdrop-blur-sm" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-popover p-5 font-sans text-popover-foreground shadow-2xl outline-none">
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="text-lg font-semibold">New chat</Dialog.Title>
-            <Dialog.Close render={<Button aria-label="Close" size="icon" variant="ghost" className="rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white" />}>
+            <Dialog.Close render={<Button aria-label="Close" size="icon" variant="ghost" className="rounded-lg" />}>
               <X aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <Dialog.Description className="mt-1 text-sm text-zinc-400">Choose someone you follow.</Dialog.Description>
+          <Dialog.Description className="mt-1 text-sm text-muted-foreground">Choose someone you follow.</Dialog.Description>
           <div className="relative mt-4">
-            <Search aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
-            <Input type="search" aria-label="Search followed profiles" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search followed profiles…" className="h-10 rounded-lg border-white/10 bg-white/5 pl-9 text-zinc-100 focus-visible:ring-violet-400" />
+            <Search aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" aria-label="Search followed profiles" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search followed profiles…" className="h-10 rounded-lg bg-background pl-9 text-base md:text-sm focus-visible:ring-ring" />
           </div>
           <div className="mt-3 max-h-64 overflow-y-auto">
-            {error ? <p role="alert" className="py-3 text-sm text-red-300">{error}</p> :
-              !filtered ? <div role="status" className="my-2 h-12 animate-pulse rounded-lg bg-white/5"><span className="sr-only">Loading profiles</span></div> :
-              !filtered.length ? <p className="py-3 text-sm text-zinc-400">No matching profiles.</p> :
+            {error ? <p role="alert" className="py-3 text-sm bridgein-theme text-error-foreground">{error}</p> :
+              !filtered ? <div role="status" className="my-2 h-12 motion-safe:animate-pulse rounded-lg bg-muted"><span className="sr-only">Loading profiles</span></div> :
+              !filtered.length ? <p className="py-3 text-sm text-muted-foreground">No matching profiles.</p> :
               filtered.map(user => (
-                <button key={user.id} type="button" onClick={() => { onSelect(user); setOpen(false); }} className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-violet-400">
+                <button key={user.id} type="button" onClick={() => { onSelect(user); setOpen(false); }} className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
                   <ChatAvatar participant={user} />
                   <span className="truncate">{user.name}</span>
                 </button>

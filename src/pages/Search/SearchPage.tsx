@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SearchBar from "@/pages/Home/Components/SearchComponet";
 import axiosCall from "@/lib/axiosCall";
+import { cn } from "@/lib/utils";
+import { useAuthTokenStore } from "@/store/AuthStore";
+import { primaryAction } from "../Applications/applicationTypes";
 import type { ApiEnvelope, ProfileUser, RecruiterJob } from "../Profile/types";
 import { errorMessage } from "../Profile/utils";
 
@@ -64,6 +67,7 @@ function SearchResults({ search, category }: {
   const [matches, setMatches] = useState<(SearchMatches<ResultCard> & { page: number }) | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const canApply = useAuthTokenStore(state => state.user?.role === "candidate") && category === "job";
   const resultType = category === "job" ? "jobs" : "profiles";
   const loadedPage = matches?.page;
   const hasNextPage = matches?.hasNextPage;
@@ -114,12 +118,22 @@ function SearchResults({ search, category }: {
       {matches && (
         <ul className="mt-4 space-y-3">
           {matches.results.map(result => (
-            <li key={result.id}>
-              <Link to={result.href} className="block rounded-xl border border-white/10 bg-white/5 p-4 hover:border-violet-400/30 hover:bg-violet-500/10 focus-visible:outline-2 focus-visible:outline-violet-400">
+            <li key={result.id} className="flex items-start rounded-xl border border-white/10 bg-white/5 focus-within:border-violet-400/30 hover:border-violet-400/30 hover:bg-violet-500/10">
+              <Link to={result.href} className="min-w-0 flex-1 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-violet-400">
                 <p className="font-medium">{result.title}</p>
                 {result.subtitle && <p className="mt-1 text-xs text-zinc-400">{result.subtitle}</p>}
                 {result.description && <p className="mt-2 line-clamp-2 text-sm text-zinc-300">{result.description}</p>}
               </Link>
+              {canApply && (
+                <Link
+                  to={result.href}
+                  state={{ startApplication: true }}
+                  aria-label={`Apply for ${result.title}`}
+                  className={cn("mt-4 mr-4 inline-flex min-h-8 shrink-0 items-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-violet-400", primaryAction)}
+                >
+                  Apply
+                </Link>
+              )}
             </li>
           ))}
         </ul>

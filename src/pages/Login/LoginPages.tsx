@@ -1,3 +1,4 @@
+import ThemeToggle from "@/components/Components/ThemeToggle";
 import { useState } from "react";
 import { Waypoints } from "lucide-react";
 import type { AuthStep } from "./LogInConsts";
@@ -269,27 +270,30 @@ export default function LoginForm() {
   };
 
   return (
-    <main className="grid min-h-dvh content-center gap-6 bg-[#0A0A0F] bg-[radial-gradient(ellipse_at_top,#221735,transparent_65%)] px-4 py-8 font-sans text-zinc-100 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:content-stretch lg:gap-0 lg:p-0">
-      <div className="mx-auto w-full max-w-md lg:relative lg:flex lg:max-w-none lg:flex-col lg:justify-between lg:overflow-hidden lg:border-r lg:border-white/10 lg:bg-[#12121A] lg:bg-[radial-gradient(ellipse_at_25%_72%,#392258,transparent_66%)] lg:p-12 xl:p-16">
+    <main className="grid min-h-dvh content-center gap-6 bg-background px-4 py-8 font-sans text-foreground lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:content-stretch lg:gap-0 lg:p-0">
+      <div className="mx-auto w-full max-w-md lg:relative lg:flex lg:max-w-none lg:flex-col lg:justify-between lg:overflow-hidden lg:border-r lg:border-border lg:bg-card lg:p-12 xl:p-16">
         <div className="relative z-10 flex items-center gap-3 text-lg font-semibold tracking-tight">
-          <span className="grid size-10 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+          <span className="grid size-10 place-items-center rounded-lg border border-border bg-accent text-accent-foreground">
             <Waypoints aria-hidden="true" className="size-5" />
           </span>
           BridgeIn
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute -right-36 top-1/2 hidden size-[30rem] -translate-y-1/2 rounded-full border border-violet-300/15 before:absolute before:inset-12 before:rounded-full before:border before:border-violet-300/15 after:absolute after:inset-24 after:rounded-full after:border after:border-violet-300/15 lg:block" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-36 top-1/2 hidden size-[30rem] -translate-y-1/2 rounded-full border border-border before:absolute before:inset-12 before:rounded-full before:border before:border-border after:absolute after:inset-24 after:rounded-full after:border after:border-border lg:block" />
         <div className="relative hidden max-w-sm pt-20 lg:block">
           <p className="text-4xl leading-tight font-semibold tracking-tight xl:text-5xl">Build your professional network.</p>
-          <p className="mt-4 max-w-xs text-base leading-relaxed text-zinc-400">Connect with peers, explore job opportunities, and prepare for interviews.</p>
+          <p className="mt-4 max-w-xs text-base leading-relaxed text-muted-foreground">Connect with peers, explore job opportunities, and prepare for interviews.</p>
         </div>
       </div>
       <div className="grid w-full place-items-center lg:p-10">
-        <section aria-labelledby="auth-title" className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+        <section aria-labelledby="auth-title" className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="mb-2 flex justify-end">
+            <ThemeToggle />
+          </div>
           {step !== "login" && <BackToLogin onClick={() => goTo("login")} />}
           <h1 id="auth-title" className="text-3xl leading-tight font-semibold tracking-tight">
             {title}
           </h1>
-          <p className="mt-2 mb-6 text-sm leading-relaxed break-words text-zinc-400">
+          <p className="mt-2 mb-6 text-sm leading-relaxed break-words text-muted-foreground">
             {subtitle(email)}
           </p>
           <form

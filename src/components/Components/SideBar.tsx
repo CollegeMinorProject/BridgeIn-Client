@@ -12,6 +12,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ThemeToggle from "@/components/Components/ThemeToggle";
 import { useAuth } from "@/hooks/useAuthhook";
 import { cn } from "@/lib/utils";
 import { getInitials } from "@/pages/Profile/utils";
@@ -27,7 +28,7 @@ type NavItem = {
 };
 
 const itemClass =
-  "relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-transparent px-0.5 py-1.5 text-zinc-400 outline-none hover:bg-white/8 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-violet-400 motion-safe:transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3";
+  "relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-transparent px-0.5 py-1.5 text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-safe:transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3";
 
 function navIcon(Icon: LucideIcon) {
   return <Icon aria-hidden="true" className="size-5 lg:size-[18px]" strokeWidth={1.75} />;
@@ -46,7 +47,7 @@ function NavItemContent({
         {badge > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 left-3.5 rounded-full bg-violet-400 px-1 text-[9px] leading-3 font-bold tabular-nums text-[#0A0A0F] ring-2 ring-[#12121A] lg:hidden"
+            className="absolute -top-1.5 left-3.5 rounded-full bg-primary px-1 text-[9px] leading-3 font-bold tabular-nums text-primary-foreground ring-2 ring-sidebar lg:hidden"
           >
             {badge > 99 ? "99+" : badge}
           </span>
@@ -59,7 +60,7 @@ function NavItemContent({
       {badge > 0 && (
         <span
           aria-hidden="true"
-          className="ml-auto hidden rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[11px] leading-4 font-semibold tabular-nums text-violet-200 lg:inline-flex"
+          className="ml-auto hidden rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[11px] leading-4 font-semibold tabular-nums text-sidebar-accent-foreground lg:inline-flex"
         >
           {badge > 99 ? "99+" : badge}
         </span>
@@ -80,7 +81,7 @@ export default function Sidebar() {
     ? { to: "/recruiter-requests", label: "Recruiter Requests", mobileLabel: "Requests", icon: navIcon(UserCheck) }
     : role === "recruiter" || role === "employer"
       ? { to: "/job-applications", label: "Job Applications", mobileLabel: "Applicants", icon: navIcon(ClipboardList) }
-      : { to: "/my-applications", label: "My Applications", mobileLabel: "Applications", icon: navIcon(Folder) };
+      : { to: "/my-applications", label: "My Applications", mobileLabel: "Applied", icon: navIcon(Folder) };
 
   const navItems: NavItem[] = [
     { to: "/", label: "Home", icon: navIcon(Home) },
@@ -103,9 +104,9 @@ export default function Sidebar() {
       to: "/profile",
       label: "Profile",
       icon: (
-        <Avatar aria-hidden="true" className="size-5 after:border-white/15">
+        <Avatar aria-hidden="true" className="size-5 after:border-sidebar-border">
           {user?.avatar && <AvatarImage src={user.avatar} alt="" />}
-          <AvatarFallback className="bg-violet-500/20 text-[9px] font-semibold text-violet-200">
+          <AvatarFallback className="bg-sidebar-accent text-[9px] font-semibold text-sidebar-accent-foreground">
             {getInitials(user?.name ?? "") || "?"}
           </AvatarFallback>
         </Avatar>
@@ -116,13 +117,13 @@ export default function Sidebar() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto grid max-w-md grid-cols-6 gap-0.5 rounded-xl border border-white/10 bg-[#12121A]/95 p-1.5 font-sans shadow-2xl shadow-black/40 backdrop-blur-xl lg:sticky lg:inset-x-auto lg:top-0 lg:bottom-auto lg:mx-0 lg:h-dvh lg:max-w-none lg:grid-cols-1 lg:grid-rows-[minmax(4rem,1fr)_auto_minmax(4rem,1fr)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-white/5 lg:p-3"
+      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto grid max-w-md grid-cols-7 gap-0.5 rounded-xl border border-sidebar-border bg-sidebar/95 p-1.5 font-sans shadow-2xl backdrop-blur-xl lg:sticky lg:inset-x-auto lg:top-0 lg:bottom-auto lg:mx-0 lg:h-dvh lg:max-w-none lg:grid-cols-1 lg:grid-rows-[minmax(4rem,1fr)_auto_minmax(6rem,1fr)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-sidebar lg:p-3"
     >
       <Link
         to="/"
-        className="hidden items-center gap-3 rounded-lg px-2 py-2 text-lg leading-none font-semibold tracking-tight text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-violet-400 lg:flex lg:self-start"
+        className="hidden items-center gap-3 rounded-lg px-2 py-2 text-lg leading-none font-semibold tracking-tight text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:flex lg:self-start"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-sidebar-border bg-sidebar-accent text-primary">
           <Waypoints aria-hidden="true" className="size-5" strokeWidth={1.75} />
         </span>
         BridgeIn
@@ -139,7 +140,7 @@ export default function Sidebar() {
                 cn(
                   itemClass,
                   isActive &&
-                    "border-violet-400/25 bg-violet-500/15 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100",
+                    "border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground",
                 )
               }
             >
@@ -149,11 +150,12 @@ export default function Sidebar() {
         ))}
       </ul>
 
-      <div className="lg:self-end lg:border-t lg:border-white/10 lg:pt-3">
+      <div className="col-span-2 grid min-w-0 grid-cols-2 gap-0.5 lg:col-span-1 lg:grid-cols-1 lg:gap-1 lg:self-end lg:border-t lg:border-sidebar-border lg:pt-3">
+        <ThemeToggle sidebar />
         <button
           type="button"
           onClick={logout}
-          className={cn(itemClass, "w-full cursor-pointer hover:text-red-200")}
+          className={cn(itemClass, "w-full cursor-pointer hover:text-destructive")}
         >
           <NavItemContent icon={navIcon(LogOut)} label="Log out" />
         </button>

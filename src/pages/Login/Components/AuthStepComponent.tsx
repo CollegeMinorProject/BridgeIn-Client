@@ -11,7 +11,7 @@ import type { AuthStep } from "../LogInConsts";
 
 export function ErrorText({ message }: { message: string | null }) {
   if (!message) return null;
-  return <p role="alert" className="rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-200">{message}</p>;
+  return <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{message}</p>;
 }
 
 export function SubmitButton({
@@ -25,7 +25,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={busy}
-      className="mt-1 flex h-11 items-center justify-center gap-2 rounded-lg bg-violet-600 font-medium text-zinc-100 shadow-lg shadow-violet-500/20 transition-all duration-300 hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-60"
+      className="mt-1 flex h-11 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground shadow-lg transition-colors duration-300 motion-reduce:transition-none hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
     >
       {busy && <Loader2 size={16} className="animate-spin" />}
       {`${label}`}
@@ -45,7 +45,7 @@ export function ResendLink({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="self-start text-xs font-medium text-cyan-400 transition-colors duration-300 hover:text-cyan-300 disabled:opacity-60"
+      className="self-start text-xs font-medium text-primary transition-colors duration-300 hover:text-foreground disabled:opacity-60"
     >
       Resend code
     </button>
@@ -57,7 +57,7 @@ export function BackToLogin({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="-ml-1 mb-4 flex items-center gap-1 text-sm text-zinc-400 transition-colors duration-300 hover:text-zinc-100"
+      className="-ml-1 mb-4 flex items-center gap-1 text-sm text-muted-foreground transition-colors duration-300 hover:text-foreground"
     >
       <ArrowLeft size={16} />
       Back to login
@@ -78,18 +78,18 @@ export function AuthFooter({
   return (
     <>
       <div className="mt-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-xs text-zinc-500">OR</span>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">OR</span>
+        <div className="h-px flex-1 bg-border" />
       </div>
       <div className="mt-4">
         <GoogleSignInButton onClick={onGoogleClick} />
       </div>
-      <p className="mt-6 text-center text-sm text-zinc-400">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         {isLogin ? "Don't have an account? " : "Already have an account? "}
         <button
           type="button"
-          className="font-medium text-violet-400 transition-colors duration-300 hover:text-violet-300"
+          className="font-medium text-primary transition-colors duration-300 hover:text-foreground"
           onClick={onSwitch}
         >
           {isLogin ? "Sign up" : "Log in"}
@@ -126,7 +126,7 @@ export function LoginStep({
       <button
         type="button"
         onClick={() => goTo("getLogInOTP")}
-        className="self-start text-xs font-medium text-cyan-400 transition-colors duration-300 hover:text-cyan-300"
+        className="self-start text-xs font-medium text-primary transition-colors duration-300 hover:text-foreground"
       >
         Log in with OTP instead
       </button>

@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,6 @@ import axiosCall from "@/lib/axiosCall";
 import { Send, X } from "lucide-react";
 import type { ProfileDialogMode } from "../types";
 import { errorMessage } from "../utils";
-import GlassCard from "./GlassCard";
 
 interface ProfileActionDialogProps {
   mode: ProfileDialogMode;
@@ -20,8 +20,8 @@ interface ProfileActionDialogProps {
 const JOB_TYPES = ["full-time", "part-time", "contract", "internship"] as const;
 
 const fieldClass =
-  "h-10 rounded-lg border-white/10 bg-white/5 text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-500/50 focus-visible:ring-violet-500/30";
-const labelClass = "text-sm font-medium text-zinc-300";
+  "h-11 rounded-lg border-input bg-background text-base text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring md:text-base dark:bg-background";
+const labelClass = "text-sm font-medium text-foreground";
 
 function dialogTitle(mode: ProfileDialogMode): string {
   if (mode === "post") return "Add Post";
@@ -92,219 +92,205 @@ export default function ProfileActionDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="profile-dialog-title"
-      >
-        <GlassCard className="max-h-[90vh] overflow-y-auto">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-              <div>
-                <h2
-                  id="profile-dialog-title"
-                  className="text-2xl font-semibold text-zinc-100"
-                >
-                  {dialogTitle(mode)}
-                </h2>
-                {mode === "message" && receiverName && (
-                  <p className="mt-1 text-sm text-zinc-400">To {receiverName}</p>
-                )}
-              </div>
-              <Button
-                type="button"
-                onClick={onClose}
-                aria-label="Close dialog"
-                className="size-8 rounded-lg border border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-60 bg-foreground/45 dark:bg-background/75" />
+        <Dialog.Viewport className="fixed inset-0 z-60 flex items-center justify-center p-4 sm:p-6">
+          <Dialog.Popup className="max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-4 font-sans text-popover-foreground shadow-2xl sm:p-6">
+            <form onSubmit={handleSubmit} className="grid gap-5">
+              <header className="flex items-start justify-between gap-4 border-b border-border pb-3">
+                <div className="min-w-0">
+                  <Dialog.Title className="text-xl font-semibold tracking-tight">{dialogTitle(mode)}</Dialog.Title>
+                  {mode === "message" && receiverName && (
+                    <Dialog.Description className="mt-1 text-sm wrap-anywhere text-muted-foreground">To {receiverName}</Dialog.Description>
+                  )}
+                </div>
+                <Dialog.Close render={<Button type="button" variant="ghost" size="icon" aria-label="Close dialog"
+                  className="size-11 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none" />}>
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+              </header>
 
-            {mode === "message" && (
-              <div className="space-y-2">
-                <Label htmlFor="profile-message-text" className={labelClass}>
-                  Message
-                </Label>
-                <textarea
-                  id="profile-message-text"
-                  value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  rows={4}
-                  required
-                  placeholder="Write your message…"
-                  className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-500/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-violet-500/30"
-                />
-              </div>
-            )}
-
-            {mode === "post" && (
-              <>
+              {mode === "message" && (
                 <div className="space-y-2">
-                  <Label htmlFor="profile-post-text" className={labelClass}>
-                    What would you like to share?
+                  <Label htmlFor="profile-message-text" className={labelClass}>
+                    Message
                   </Label>
                   <textarea
-                    id="profile-post-text"
+                    id="profile-message-text"
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     rows={4}
-                    maxLength={300}
                     required
-                    placeholder="Write a post…"
-                    className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-500/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-violet-500/30"
+                    placeholder="Write your message…"
+                    className="w-full rounded-lg border border-border bg-background p-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="profile-post-image" className={labelClass}>
-                    Image (optional)
-                  </Label>
-                  <Input
-                    id="profile-post-image"
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) => setImage(event.target.files?.[0] ?? null)}
-                    className={`${fieldClass} file:text-zinc-300`}
-                  />
-                </div>
-              </>
-            )}
+              )}
 
-            {mode === "job" && (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {mode === "post" && (
+                <>
                   <div className="space-y-2">
-                    <Label htmlFor="profile-job-title" className={labelClass}>
-                      Job title
+                    <Label htmlFor="profile-post-text" className={labelClass}>
+                      What would you like to share?
                     </Label>
-                    <Input
-                      id="profile-job-title"
-                      value={title}
-                      onChange={(event) => setTitle(event.target.value)}
+                    <textarea
+                      id="profile-post-text"
+                      value={text}
+                      onChange={(event) => setText(event.target.value)}
+                      rows={4}
+                      maxLength={300}
                       required
-                      maxLength={150}
-                      placeholder="Senior Frontend Engineer"
-                      className={fieldClass}
+                      placeholder="Write a post…"
+                      className="w-full rounded-lg border border-border bg-background p-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="profile-job-company" className={labelClass}>
-                      Company
+                    <Label htmlFor="profile-post-image" className={labelClass}>
+                      Image (optional)
                     </Label>
                     <Input
-                      id="profile-job-company"
-                      value={companyName}
-                      onChange={(event) => setCompanyName(event.target.value)}
+                      id="profile-post-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={(event) => setImage(event.target.files?.[0] ?? null)}
+                      className={`${fieldClass} file:text-foreground`}
+                    />
+                  </div>
+                </>
+              )}
+
+              {mode === "job" && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="profile-job-title" className={labelClass}>
+                        Job title
+                      </Label>
+                      <Input
+                        id="profile-job-title"
+                        value={title}
+                        onChange={(event) => setTitle(event.target.value)}
+                        required
+                        maxLength={150}
+                        placeholder="Senior Frontend Engineer"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="profile-job-company" className={labelClass}>
+                        Company
+                      </Label>
+                      <Input
+                        id="profile-job-company"
+                        value={companyName}
+                        onChange={(event) => setCompanyName(event.target.value)}
+                        required
+                        maxLength={100}
+                        placeholder="BridgeIn"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="profile-job-location" className={labelClass}>
+                        Location
+                      </Label>
+                      <Input
+                        id="profile-job-location"
+                        value={location}
+                        onChange={(event) => setLocation(event.target.value)}
+                        required
+                        maxLength={100}
+                        placeholder="Remote"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="profile-job-type" className={labelClass}>
+                        Job type
+                      </Label>
+                      <select
+                        id="profile-job-type"
+                        value={jobType}
+                        onChange={(event) => setJobType(event.target.value)}
+                        className={`${fieldClass} w-full px-3`}
+                      >
+                        {JOB_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {type[0].toUpperCase() + type.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="profile-job-description" className={labelClass}>
+                      Description
+                    </Label>
+                    <textarea
+                      id="profile-job-description"
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      rows={4}
                       required
-                      maxLength={100}
-                      placeholder="BridgeIn"
+                      placeholder="Describe the role…"
+                      className="w-full rounded-lg border border-border bg-background p-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="profile-job-requirements" className={labelClass}>
+                      Requirements
+                    </Label>
+                    <Input
+                      id="profile-job-requirements"
+                      value={requirements}
+                      onChange={(event) => setRequirements(event.target.value)}
+                      required
+                      placeholder="React, TypeScript, Communication"
                       className={fieldClass}
                     />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="profile-job-location" className={labelClass}>
-                      Location
+                    <Label htmlFor="profile-job-skills" className={labelClass}>
+                      Required skills (optional)
                     </Label>
-                    <Input
-                      id="profile-job-location"
-                      value={location}
-                      onChange={(event) => setLocation(event.target.value)}
-                      required
-                      maxLength={100}
-                      placeholder="Remote"
-                      className={fieldClass}
-                    />
+                    <Input id="profile-job-skills" value={skills} onChange={event => setSkills(event.target.value)}
+                      placeholder="Separate skills with commas" className={fieldClass} />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="profile-job-type" className={labelClass}>
-                      Job type
-                    </Label>
-                    <select
-                      id="profile-job-type"
-                      value={jobType}
-                      onChange={(event) => setJobType(event.target.value)}
-                      className={`${fieldClass} w-full px-3 scheme-dark`}
-                    >
-                      {JOB_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type[0].toUpperCase() + type.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                </>
+              )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="profile-job-description" className={labelClass}>
-                    Description
-                  </Label>
-                  <textarea
-                    id="profile-job-description"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    rows={4}
-                    required
-                    placeholder="Describe the role…"
-                    className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-violet-500/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-violet-500/30"
-                  />
-                </div>
+              {error && (
+                <p className="rounded-lg bg-muted p-3 text-sm text-foreground" role="alert">
+                  {error}
+                </p>
+              )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="profile-job-requirements" className={labelClass}>
-                    Requirements
-                  </Label>
-                  <Input
-                    id="profile-job-requirements"
-                    value={requirements}
-                    onChange={(event) => setRequirements(event.target.value)}
-                    required
-                    placeholder="React, TypeScript, Communication"
-                    className={fieldClass}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="profile-job-skills" className={labelClass}>
-                    Required skills (optional)
-                  </Label>
-                  <Input id="profile-job-skills" value={skills} onChange={event => setSkills(event.target.value)}
-                    placeholder="Separate skills with commas" className={fieldClass} />
-                </div>
-              </>
-            )}
-
-            {error && (
-              <p className="text-sm text-red-400" role="alert">
-                {error}
-              </p>
-            )}
-
-            <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-4">
-              <Button
-                type="button"
-                onClick={onClose}
-                className="h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-sm font-medium text-zinc-300 hover:border-white/20 hover:bg-white/[0.08]"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="h-10 rounded-lg bg-violet-600 px-4 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-50"
-              >
-                <Send className="size-4" aria-hidden="true" />
-                {submitting ? "Working…" : mode === "message" ? "Send Message" : "Publish"}
-              </Button>
-            </div>
-          </form>
-        </GlassCard>
-      </div>
-    </div>
+              <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+                <Button
+                  type="button"
+                  onClick={onClose}
+                  variant="outline"
+                  className="h-11 rounded-lg px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-11 rounded-lg px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                >
+                  <Send className="size-4" aria-hidden="true" />
+                  {submitting ? "Working…" : mode === "message" ? "Send Message" : "Publish"}
+                </Button>
+              </div>
+            </form>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

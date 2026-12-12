@@ -28,6 +28,7 @@ function App() {
         <Route path="/login" element={<LoginForm />} />
         <Route element={<ProtectedRoutes />}>
           <Route path="/job-applications/:id/resume" element={<SubmittedResume />} />
+          <Route path="/profile/resumes/:id" element={<SubmittedResume ownResume />} />
           <Route path="/Interview/:roomId" element={<InterviewPage />} />
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />

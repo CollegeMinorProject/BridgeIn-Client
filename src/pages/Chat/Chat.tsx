@@ -145,43 +145,43 @@ export default function Chat() {
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] max-w-6xl gap-3 p-3 font-sans text-zinc-100 md:grid-cols-[minmax(14rem,19rem)_minmax(0,1fr)] lg:h-dvh lg:gap-4 lg:p-4">
-      <section aria-label="Conversations" className={cn("min-h-0 flex-col rounded-xl border border-white/10 bg-white/5", participant ? "hidden md:flex" : "flex")}>
-        <header className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+    <div className="mx-auto grid h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-w-0 grid-cols-1 max-w-6xl gap-3 p-3 font-sans text-card-foreground md:grid-cols-[minmax(14rem,19rem)_minmax(0,1fr)] lg:h-dvh lg:gap-4 lg:p-4">
+      <section aria-label="Conversations" className={cn("min-h-0 min-w-0 flex-col rounded-xl border border-border bg-card", participant ? "hidden md:flex" : "flex")}>
+        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold">Messages</h1>
-            {!!unread && <Badge aria-label={`${unread} unread conversations`} className="rounded-full bg-violet-500/20 text-violet-200">{unread > 99 ? "99+" : unread}</Badge>}
+            {!!unread && <Badge aria-label={`${unread} unread conversations`} variant="secondary" className="rounded-full">{unread > 99 ? "99+" : unread}</Badge>}
           </div>
           <NewChat socket={socket} onSelect={selectParticipant} />
         </header>
         <ScrollArea.Root className="min-h-0 flex-1 overflow-hidden">
           <ScrollArea.Viewport className="h-full p-2">
-          {!connected && <p role="status" className="px-2 pt-2 pb-3 text-sm text-zinc-400">Connecting to chat…</p>}
-          {error && <p role="alert" className="p-2 text-sm text-red-300">{error}</p>}
-          {!threads && !error && <div aria-hidden="true" className="space-y-2">{[0, 1, 2].map(index => <div key={index} className="h-16 animate-pulse rounded-lg bg-white/5" />)}</div>}
-          {threads?.length === 0 && <p className="p-2 text-sm text-zinc-400">No conversations yet.</p>}
+          {!connected && <p role="status" className="px-2 pt-2 pb-3 text-sm text-muted-foreground">Connecting to chat…</p>}
+          {error && <p role="alert" className="p-2 text-sm bridgein-theme text-error-foreground">{error}</p>}
+          {!threads && !error && <div aria-hidden="true" className="space-y-2">{[0, 1, 2].map(index => <div key={index} className="h-16 motion-safe:animate-pulse rounded-lg bg-muted" />)}</div>}
+          {threads?.length === 0 && <p className="p-2 text-sm text-muted-foreground">No conversations yet.</p>}
           {visibleThreads?.map(item => (
             <Link
               key={item.id} to={chatPath(item.id)} onClick={() => setDraft(null)}
               aria-current={id === item.id ? "page" : undefined}
-              className={cn("mb-1 flex items-center gap-3 rounded-lg border border-transparent p-2 transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-violet-400", id === item.id && "border-violet-400/25 bg-violet-500/15")}
+              className={cn("mb-1 flex items-center gap-3 rounded-lg border border-transparent p-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring", id === item.id && "border-ring bg-accent text-accent-foreground")}
             >
               <ChatAvatar participant={item.participant} online={onlineIds.has(item.participant.id)} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1.5">
                   <span className="truncate text-sm font-semibold">{item.participant.name}</span>
-                  <time dateTime={item.updatedAt} className="shrink-0 text-xs text-zinc-400">{new Date(item.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
+                  <time dateTime={item.updatedAt} className="shrink-0 text-xs text-muted-foreground">{new Date(item.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
                 </div>
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className={cn("truncate text-xs text-zinc-400", item.unreadCount > 0 && "text-zinc-200")}>{item.lastMessage || "No messages yet"}</span>
-                  {item.unreadCount > 0 && <Badge aria-label={`${item.unreadCount} unread messages`} className="rounded-full bg-violet-500/20 text-violet-200">{item.unreadCount > 99 ? "99+" : item.unreadCount}</Badge>}
+                  <span className={cn("truncate text-xs text-muted-foreground", item.unreadCount > 0 && "text-foreground")}>{item.lastMessage || "No messages yet"}</span>
+                  {item.unreadCount > 0 && <Badge aria-label={`${item.unreadCount} unread messages`} variant="secondary" className="rounded-full">{item.unreadCount > 99 ? "99+" : item.unreadCount}</Badge>}
                 </div>
               </div>
             </Link>
           ))}
           </ScrollArea.Viewport>
           <ScrollArea.Scrollbar className="my-1 mr-0.5 flex w-1.5 rounded-full opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100">
-            <ScrollArea.Thumb className="w-full rounded-full bg-white/20" />
+            <ScrollArea.Thumb className="w-full rounded-full bg-muted-foreground/40" />
           </ScrollArea.Scrollbar>
         </ScrollArea.Root>
       </section>
@@ -191,9 +191,9 @@ export default function Chat() {
           socket={socket} connected={connected} userId={userId} onMessage={recordMessage} onRead={markLocalRead} onPreview={setPreview}
           onBack={() => { setDraft(null); navigate("/Chats"); }} />
       ) : (
-        <section className="hidden min-h-0 place-content-center justify-items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-center md:grid">
-          <span className="grid size-12 place-items-center rounded-xl border border-violet-400/25 bg-violet-500/15 text-violet-300"><MessageCircle aria-hidden="true" className="size-5" /></span>
-          <p className="text-sm text-zinc-400">{id && threads ? "Conversation unavailable." : "Choose a conversation or start a new chat."}</p>
+        <section className="hidden min-h-0 place-content-center justify-items-center gap-3 rounded-xl border border-border bg-card p-4 text-center md:grid">
+          <span className="grid size-12 place-items-center rounded-xl border border-border bg-secondary text-secondary-foreground"><MessageCircle aria-hidden="true" className="size-5" /></span>
+          <p className="text-sm text-muted-foreground">{id && threads ? "Conversation unavailable." : "Choose a conversation or start a new chat."}</p>
         </section>
       )}
     </div>
