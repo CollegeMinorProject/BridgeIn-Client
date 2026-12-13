@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarDays, ClipboardList, FileText, RefreshCw, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,22 @@ const endpoint = "/api/applications";
 function localInputDate(value: number) {
   const date = new Date(value);
   return new Date(value - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function JoinInterviewButton({ id, scheduledAt }: { id: string; scheduledAt: string }) {
+  const navigate = useNavigate();
+
+  return (
+    <Button type="button" className="min-h-11" onClick={() => {
+      if (Date.now() >= Date.parse(scheduledAt)) {
+        navigate(`/Interview/${id}`);
+      } else {
+        toast.info("You can join at the scheduled start time.");
+      }
+    }}>
+      Join interview
+    </Button>
+  );
 }
 
 export default function Applications({ recruiter = false }: { recruiter?: boolean }) {
@@ -179,10 +196,13 @@ export default function Applications({ recruiter = false }: { recruiter?: boolea
                   )}
 
                   {item.status === "interview_scheduled" && item.interviewAt && (
-                    <p className="mt-3 flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-                      <CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <span>Interview <time dateTime={item.interviewAt}>{dateFormat.format(new Date(item.interviewAt))}</time></span>
-                    </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                      <p className="flex items-start gap-2">
+                        <CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                        <span>Interview <time dateTime={item.interviewAt}>{dateFormat.format(new Date(item.interviewAt))}</time></span>
+                      </p>
+                      <JoinInterviewButton id={item._id} scheduledAt={item.interviewAt} />
+                    </div>
                   )}
 
                   {canDecide && (
@@ -248,7 +268,10 @@ export default function Applications({ recruiter = false }: { recruiter?: boolea
                 <span className="rounded-full border border-violet-400/25 bg-violet-500/15 px-2.5 py-1 text-xs font-medium text-violet-200">{statusLabels[item.status]}</span>
               </div>
               {item.status === "interview_scheduled" && item.interviewAt && (
-                <p className="text-sm text-zinc-200">Interview <time dateTime={item.interviewAt}>{dateFormat.format(new Date(item.interviewAt))}</time></p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-zinc-200">Interview <time dateTime={item.interviewAt}>{dateFormat.format(new Date(item.interviewAt))}</time></p>
+                  <JoinInterviewButton id={item._id} scheduledAt={item.interviewAt} />
+                </div>
               )}
               {canCancel && (
                 cancelId === item._id ? (

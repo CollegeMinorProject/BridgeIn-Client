@@ -1,7 +1,11 @@
 import { usePearStore } from "@/store/PearStore";
 import { useSocketStore } from "@/store/SocketStore";
+import { useAuthTokenStore } from "@/store/AuthStore";
+import { Button } from "@/components/ui/button";
+import axiosCall from "@/lib/axiosCall";
+import { errorMessage } from "../Profile/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { NavLink, useNavigate, useParams } from "react-router-dom";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -84,9 +88,60 @@ const VideoTile = ({
 
 type MainView = "call" | "whiteboard";
 
-const InterviewPage = () => {
+function InterviewAccess({ roomId }: { roomId: string }) {
+  const role = useAuthTokenStore((state) => state.user?.role);
+  const [access, setAccess] = useState<{ granted: boolean; error?: string }>({ granted: false });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void axiosCall.get(`/api/applications/${encodeURIComponent(roomId)}/interview/access`, {
+      signal: controller.signal,
+    }).then(() => {
+      if (!controller.signal.aborted) setAccess({ granted: true });
+    }).catch((error) => {
+      if (!controller.signal.aborted) {
+        setAccess({ granted: false, error: errorMessage(error, "Could not verify interview access.") });
+      }
+    });
+    return () => controller.abort();
+  }, [roomId, attempt]);
+
+  const denyAccess = useCallback((message: string) => {
+    setAccess({ granted: false, error: message });
+  }, []);
+
+  if (access.granted) return <InterviewRoom roomId={roomId} onAccessDenied={denyAccess} />;
+
+  return (
+    <main className="grid min-h-dvh place-items-center bg-background p-4 text-foreground">
+      <section className="flex w-full max-w-sm flex-col gap-4">
+        <h1 className="text-xl font-semibold">Interview room</h1>
+        {access.error ? (
+          <>
+            <p role="alert" className="text-sm text-muted-foreground">{access.error}</p>
+            <Button type="button" className="min-h-11 self-start" onClick={() => {
+              setAccess({ granted: false });
+              setAttempt((value) => value + 1);
+            }}>Try again</Button>
+            <NavLink className="self-start rounded-sm text-sm text-primary underline underline-offset-4 focus-visible:outline-2"
+              to={role === "candidate" ? "/my-applications" : "/job-applications"}>Back to applications</NavLink>
+          </>
+        ) : <p role="status" className="text-sm text-muted-foreground">Checking interview access…</p>}
+      </section>
+    </main>
+  );
+}
+
+const InterviewRoom = ({ roomId, onAccessDenied }: {
+  roomId: string;
+  onAccessDenied: (message: string) => void;
+}) => {
   const navigate = useNavigate();
   const socket = useSocketStore((state) => state.socket);
+  const connected = useSocketStore((state) => state.connected);
+  const setSocket = useSocketStore((state) => state.setSocket);
+  const user = useAuthTokenStore((state) => state.user);
   const createOffer = usePearStore((state) => state.setOffer);
   const createAns = usePearStore((state) => state.createAnswer);
   const setRemoteAns = usePearStore((state) => state.setRemoteAns);
@@ -95,7 +150,6 @@ const InterviewPage = () => {
   const remoteStream = usePearStore((state) => state.remoteStream);
   const pear = usePearStore((state) => state.pear);
 
-  const { roomId } = useParams<{ roomId: string }>();
   const [myStream, setMyStream] = useState<MediaStream | null>(null);
   const [remoteUserId, setRemoteUserId] = useState<string | null>(null);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
@@ -245,21 +299,6 @@ const InterviewPage = () => {
   }, [remoteUserId, socket]);
 
   useEffect(() => {
-    if (!pear) return;
-    const handleNegotiationNeeded = async () => {
-      if (endedRef.current || !remoteUserId) return;
-      try {
-        const offer = await createOffer();
-        if (!endedRef.current) socket?.emit("join-videoCall", { id: remoteUserId, offer });
-      } catch (err) {
-        if (!endedRef.current) console.error("Renegotiation (onnegotiationneeded) failed:", err);
-      }
-    };
-    pear.addEventListener("negotiationneeded", handleNegotiationNeeded);
-    return () => pear.removeEventListener("negotiationneeded", handleNegotiationNeeded);
-  }, [pear, remoteUserId, socket, createOffer]);
-
-  useEffect(() => {
     if (!socket) return;
 
     const applyRemote = (data: { elements: ExcalidrawElement[] }) => {
@@ -297,11 +336,25 @@ const InterviewPage = () => {
   ]);
 
   useEffect(() => {
-    if (socket && roomId && myStream && !endedRef.current) {
+    if (user) setSocket(user.role, user._id);
+  }, [setSocket, user]);
+
+  useEffect(() => {
+    if (socket && connected && myStream && !endedRef.current) {
+      const handleDenied = ({ message }: { message: string }) => onAccessDenied(message);
+      const syncWhiteboard = () => {
+        if (excalidrawApiRef.current) socket.emit("whiteboard-request-sync", { roomId });
+      };
+      socket.on("interview-access-denied", handleDenied);
+      socket.on("joined-room", syncWhiteboard);
       joinedSocketRef.current = socket;
       socket.emit("join-room", { roomId });
+      return () => {
+        socket.off("interview-access-denied", handleDenied);
+        socket.off("joined-room", syncWhiteboard);
+      };
     }
-  }, [socket, roomId, myStream]);
+  }, [socket, connected, roomId, myStream, onAccessDenied]);
 
   const toggleMute = useCallback(() => {
     if (!myStream) return;
@@ -422,4 +475,7 @@ const InterviewPage = () => {
   );
 };
 
-export default InterviewPage;
+export default function InterviewPage() {
+  const { roomId = "" } = useParams<{ roomId: string }>();
+  return <InterviewAccess key={roomId} roomId={roomId} />;
+}
