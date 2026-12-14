@@ -8,6 +8,8 @@ import {
   LogOut,
   MessageCircle,
   Waypoints,
+  Brain,
+  History,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -85,6 +87,12 @@ export default function Sidebar() {
 
   const navItems: NavItem[] = [
     { to: "/", label: "Home", icon: navIcon(Home) },
+    ...(role === "candidate"
+      ? [
+          { to: "/ai-demo-interview", label: "AI Demo Interview", mobileLabel: "Interview", icon: navIcon(Brain) },
+          { to: "/interview-history", label: "Interview History", mobileLabel: "History", icon: navIcon(History) },
+        ]
+      : []),
     { ...applicationNav, badge: role === "admin" ? undefined : jobNotifications },
     {
       to: "/Chats",
@@ -117,7 +125,7 @@ export default function Sidebar() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto grid max-w-md grid-cols-7 gap-0.5 rounded-xl border border-sidebar-border bg-sidebar/95 p-1.5 font-sans shadow-2xl backdrop-blur-xl lg:sticky lg:inset-x-auto lg:top-0 lg:bottom-auto lg:mx-0 lg:h-dvh lg:max-w-none lg:grid-cols-1 lg:grid-rows-[minmax(4rem,1fr)_auto_minmax(6rem,1fr)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-sidebar lg:p-3"
+      className={`fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto grid max-w-md ${role === "candidate" ? "grid-cols-9" : "grid-cols-7"} gap-0.5 rounded-xl border border-sidebar-border bg-sidebar/95 p-1.5 font-sans shadow-2xl backdrop-blur-xl lg:sticky lg:inset-x-auto lg:top-0 lg:bottom-auto lg:mx-0 lg:h-dvh lg:max-w-none lg:grid-cols-1 lg:grid-rows-[minmax(4rem,1fr)_auto_minmax(6rem,1fr)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-sidebar lg:p-3`}
     >
       <Link
         to="/"

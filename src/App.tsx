@@ -19,6 +19,9 @@ import RecruiterRequests from "./pages/Applications/RecruiterRequests";
 import SubmittedResume from "./pages/Applications/SubmittedResume";
 import JobPost from "./pages/JobPost/JobPost";
 import InterviewPage from "./pages/InterviewPage/InterviewPage";
+import MockInterviewInstructionsPage from "./pages/MockInterview/MockInterviewInstructionsPage";
+import MockInterviewResultPage from "./pages/MockInterview/MockInterviewResultPage";
+import MockInterviewHistoryPage from "./pages/MockInterview/MockInterviewHistoryPage";
 import NavigationSetter from "./lib/NavigatorSetter";
 function App() {
   return (
@@ -31,6 +34,9 @@ function App() {
           <Route path="/profile/resumes/:id" element={<SubmittedResume ownResume />} />
           <Route path="/Interview/:roomId" element={<InterviewPage />} />
           <Route element={<MainLayout />}>
+            <Route path="/ai-demo-interview/:interviewId/result" element={<MockInterviewResultPage />} />
+            <Route path="/ai-demo-interview" element={<MockInterviewInstructionsPage />} />
+            <Route path="/interview-history" element={<MockInterviewHistoryPage />} />
             <Route path="/" element={<HomePage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/comments/:id" element={<Comments />} />

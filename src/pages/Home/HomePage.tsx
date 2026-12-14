@@ -59,6 +59,16 @@ function FeedJobCard({ job }: { job: FeedJob }) {
           )}
           {canApply && <ApplyToJob jobId={job._id} jobTitle={job.title} triggerLabel="Apply Now"
             triggerClassName="ml-auto h-11 rounded-lg px-4 text-sm transition-colors motion-reduce:transition-none" />}
+          {canApply && (
+            <Link
+              to="/ai-demo-interview"
+              state={{ jobId: job._id }}
+              aria-label={`Demo Interview for ${job.title}`}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+            >
+              Demo Interview
+            </Link>
+          )}
         </footer>
       )}
     </article>
