@@ -18,20 +18,6 @@ interface PearState {
 const rtcConfig: RTCConfiguration = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
 };
-const pendingRemoteCandidates: RTCIceCandidateInit[] = [];
-
-async function applyIceCandidate(peer: RTCPeerConnection, candidate: RTCIceCandidateInit) {
-  try {
-    await peer.addIceCandidate(candidate);
-  } catch (error) {
-    if (peer.signalingState !== "closed") console.error("Failed to add ICE candidate", error);
-  }
-}
-
-async function flushRemoteCandidates(peer: RTCPeerConnection) {
-  if (peer.signalingState === "closed") return;
-  await Promise.all(pendingRemoteCandidates.splice(0).map(candidate => applyIceCandidate(peer, candidate)));
-}
 
 export const usePearStore = create<PearState>()(
   devtools(
@@ -80,7 +66,6 @@ export const usePearStore = create<PearState>()(
           return undefined;
         }
         await curr.setRemoteDescription(offer);
-        await flushRemoteCandidates(curr);
         const ans = await curr.createAnswer();
         await curr.setLocalDescription(ans);
         return ans;
@@ -96,20 +81,18 @@ export const usePearStore = create<PearState>()(
           return;
         }
         await curr.setRemoteDescription(ans);
-        await flushRemoteCandidates(curr);
       },
 
       addIceCandidate: async (candidate) => {
         const curr = get().getPear();
-        if (!curr.remoteDescription) {
-          pendingRemoteCandidates.push(candidate);
-          return;
+        try {
+          await curr.addIceCandidate(candidate);
+        } catch (err) {
+          console.error("Failed to add ICE candidate", err);
         }
-        await applyIceCandidate(curr, candidate);
       },
 
       resetPear: () => {
-        pendingRemoteCandidates.length = 0;
         const { pear, remoteStream } = get();
         if (pear) {
           pear.ontrack = null;

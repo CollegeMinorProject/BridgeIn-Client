@@ -43,10 +43,7 @@ function JobDetails({ id }: { id: string }) {
             </div>
             {job.isOpen ? (
               candidate ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <ApplyToJob jobId={job._id} jobTitle={job.title} screening />
-                  <ApplyToJob jobId={job._id} jobTitle={job.title} initiallyOpen={state?.startApplication === true} />
-                </div>
+                <ApplyToJob jobId={job._id} jobTitle={job.title} initiallyOpen={state?.startApplication === true} />
               ) : (
                 <p className="text-sm text-zinc-400">Only candidate accounts can apply.</p>
               )

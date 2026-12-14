@@ -26,7 +26,7 @@ export default function ResumeAnalysisDialog({ jobId, resumeId, disabled }: {
   useEffect(() => () => request.current?.abort(), []);
 
   async function analyze() {
-    if (!resumeId || disabled || request.current) return;
+    if (!resumeId || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setResult(null);
@@ -92,7 +92,7 @@ export default function ResumeAnalysisDialog({ jobId, resumeId, disabled }: {
             )}
           </div>
           <footer className="flex justify-end border-t border-white/10 p-4">
-            <Dialog.Close render={<Button type="button" className={secondaryAction} />}>Back to résumés</Dialog.Close>
+            <Dialog.Close render={<Button type="button" className={secondaryAction} />}>Back to application</Dialog.Close>
           </footer>
         </Dialog.Popup>
       </Dialog.Portal>

@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { FileText, Sparkles } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,12 @@ type SavedResume = { _id: string; name: string; uploadedAt?: string };
 
 const secondaryAction = "rounded-lg border border-white/10 bg-white/5 px-3 text-zinc-200 hover:bg-white/10 focus-visible:ring-violet-400";
 
-export default function ApplyToJob({ jobId, jobTitle, initiallyOpen = false, triggerLabel = "Apply", triggerClassName = primaryAction, screening = false }: {
+export default function ApplyToJob({ jobId, jobTitle, initiallyOpen = false, triggerLabel = "Apply", triggerClassName = primaryAction }: {
   jobId: string;
   jobTitle: string;
   initiallyOpen?: boolean;
   triggerLabel?: string;
   triggerClassName?: string;
-  screening?: boolean;
 }) {
   const navigate = useNavigate();
   const submission = useRef<AbortController | null>(null);
@@ -56,7 +55,7 @@ export default function ApplyToJob({ jobId, jobTitle, initiallyOpen = false, tri
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (screening || !resumeId || submission.current) return;
+    if (!resumeId || submission.current) return;
     const controller = new AbortController();
     submission.current = controller;
     setSubmitting(true);
@@ -74,17 +73,13 @@ export default function ApplyToJob({ jobId, jobTitle, initiallyOpen = false, tri
 
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
-      <Dialog.Trigger render={<Button type="button" className={screening ? secondaryAction : triggerClassName} />}>
-        {screening ? <><Sparkles aria-hidden="true" /> Screen Résumé with AI</> : triggerLabel}
-      </Dialog.Trigger>
+      <Dialog.Trigger render={<Button type="button" className={triggerClassName} />}>{triggerLabel}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-60 bg-black/70 backdrop-blur-sm" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-60 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12121A] font-sans text-zinc-100 shadow-2xl outline-none">
           <header className="border-b border-white/10 p-4">
-            <Dialog.Title className="text-lg font-semibold">{screening ? `Screen your résumé for ${jobTitle}` : `Apply for ${jobTitle}`}</Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-zinc-400">
-              {screening ? "Choose a saved résumé to check how it matches this job." : "Choose one saved résumé to submit with your application."}
-            </Dialog.Description>
+            <Dialog.Title className="text-lg font-semibold">Apply for {jobTitle}</Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-zinc-400">Choose one saved résumé to submit with your application.</Dialog.Description>
           </header>
           <form onSubmit={apply} className="flex min-h-0 flex-col">
             <div className="min-h-0 space-y-3 overflow-y-auto p-4">
@@ -118,13 +113,11 @@ export default function ApplyToJob({ jobId, jobTitle, initiallyOpen = false, tri
               )}
             </div>
             <footer className="flex flex-wrap justify-end gap-2 border-t border-white/10 p-4">
-              <Dialog.Close render={<Button type="button" disabled={submitting} className={secondaryAction} />}>Cancel</Dialog.Close>
               <ResumeAnalysisDialog jobId={jobId} resumeId={resumeId} disabled={submitting} />
-              {!screening && (
-                <Button type="submit" disabled={!resumeId || submitting} className={primaryAction}>
-                  {submitting ? "Submitting…" : "Submit Application"}
-                </Button>
-              )}
+              <Dialog.Close render={<Button type="button" disabled={submitting} className={secondaryAction} />}>Cancel</Dialog.Close>
+              <Button type="submit" disabled={!resumeId || submitting} className={primaryAction}>
+                {submitting ? "Submitting…" : "Submit Application"}
+              </Button>
             </footer>
           </form>
         </Dialog.Popup>
