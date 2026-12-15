@@ -113,23 +113,23 @@ function SearchResults({ search, category }: {
   return (
     <>
       {matches?.results.length === 0 && !hasNextPage && (
-        <p className="mt-4 text-sm text-zinc-400">No matching {resultType} found.</p>
+        <p className="mt-4 text-sm text-muted-foreground">No matching {resultType} found.</p>
       )}
       {matches && (
         <ul className="mt-4 space-y-3">
           {matches.results.map(result => (
-            <li key={result.id} className="flex items-start rounded-xl border border-white/10 bg-white/5 focus-within:border-violet-400/30 hover:border-violet-400/30 hover:bg-violet-500/10">
-              <Link to={result.href} className="min-w-0 flex-1 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-violet-400">
+            <li key={result.id} className="flex min-w-0 flex-wrap items-start rounded-xl border border-border bg-card text-card-foreground transition-colors focus-within:border-ring hover:bg-accent motion-reduce:transition-none">
+              <Link to={result.href} className="min-w-0 flex-1 basis-44 rounded-xl p-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring">
                 <p className="font-medium">{result.title}</p>
-                {result.subtitle && <p className="mt-1 text-xs text-zinc-400">{result.subtitle}</p>}
-                {result.description && <p className="mt-2 line-clamp-2 text-sm text-zinc-300">{result.description}</p>}
+                {result.subtitle && <p className="mt-1 text-xs text-muted-foreground">{result.subtitle}</p>}
+                {result.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{result.description}</p>}
               </Link>
               {canApply && (
                 <Link
                   to={result.href}
                   state={{ startApplication: true }}
                   aria-label={`Apply for ${result.title}`}
-                  className={cn("mt-4 mr-4 inline-flex min-h-8 shrink-0 items-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-violet-400", primaryAction)}
+                  className={cn("mx-4 mb-3 inline-flex min-h-11 shrink-0 sm:mt-4 sm:ml-0 items-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring", primaryAction)}
                 >
                   Apply
                 </Link>
@@ -140,14 +140,14 @@ function SearchResults({ search, category }: {
       )}
       {error ? (
         <div className="mt-4 text-sm">
-          <p role="alert" className="text-red-300">{error}</p>
-          <button type="button" className="mt-2 text-violet-300 underline" onClick={() => {
+          <p role="alert" className="bridgein-theme text-error-foreground">{error}</p>
+          <button type="button" className="mt-2 min-h-11 rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => {
             setError("");
             setRetry(attempt => attempt + 1);
           }}>Retry</button>
         </div>
       ) : loadedPage !== page && (
-        <p role="status" className="mt-4 text-sm text-zinc-400">
+        <p role="status" className="mt-4 text-sm text-muted-foreground">
           Loading {page > 1 ? "more " : ""}{resultType}…
         </p>
       )}
@@ -163,15 +163,15 @@ export default function SearchPage() {
   return (
     <>
       <SearchBar key={params.toString()} initialSearch={search} initialCategory={category} />
-      <section className="mx-auto max-w-xl px-4 py-6 font-sans text-zinc-100 lg:px-0">
+      <section className="mx-auto max-w-xl px-4 py-6 font-sans text-foreground lg:px-0">
         <h1 className="text-2xl font-semibold">
           {category === "job" ? "Job search" : "Profile search"}
         </h1>
-        {search && <p className="mt-2 break-words text-sm text-zinc-400">Search for <span className="text-zinc-100">“{search}”</span></p>}
+        {search && <p className="mt-2 break-words text-sm text-muted-foreground">Search for <span className="text-foreground">“{search}”</span></p>}
         {category === "job" || search ? (
           <SearchResults key={`${category}:${search}`} search={search} category={category} />
         ) : (
-          <p className="mt-2 text-sm text-zinc-400">Enter a search term to get started.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Enter a search term to get started.</p>
         )}
       </section>
     </>

@@ -18,5 +18,5 @@ export const statusLabels: Record<Application["status"], string> = {
   hired: "Accepted",
 };
 
-export const secondaryAction = "rounded-lg border border-white/10 bg-white/5 px-3 text-zinc-100 hover:bg-white/10 focus-visible:ring-violet-400";
-export const primaryAction = "rounded-lg bg-violet-600 px-3 text-white hover:bg-violet-500 focus-visible:ring-violet-400";
+export const secondaryAction = "min-h-11 rounded-lg border-border bg-background px-4 text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
+export const primaryAction = "min-h-11 rounded-lg bg-primary px-4 text-primary-foreground hover:bg-primary/80 focus-visible:ring-2 focus-visible:ring-ring";

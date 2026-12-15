@@ -37,7 +37,7 @@ export default function ResumeAnalysisDialog({ jobId, resumeId, disabled }: {
       );
       if (!controller.signal.aborted) setResult(data.data);
     } catch (failure) {
-      if (!controller.signal.aborted) setError(errorMessage(failure, "Could not analyze your résumé."));
+      if (!controller.signal.aborted) setError(errorMessage(failure, "Could not analyze your resume."));
     } finally {
       if (request.current === controller) request.current = null;
     }
@@ -51,27 +51,27 @@ export default function ResumeAnalysisDialog({ jobId, resumeId, disabled }: {
         request.current = null;
       }
     }}>
-      <Dialog.Trigger render={<Button type="button" disabled={!resumeId || disabled} className={secondaryAction} />}>
+      <Dialog.Trigger render={<Button type="button" disabled={!resumeId || disabled} variant="outline" className={secondaryAction} />}>
         <Sparkles aria-hidden="true" /> Analyze with AI
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-70 bg-black/60" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-70 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12121A] font-sans text-zinc-100 shadow-2xl outline-none">
-          <header className="border-b border-white/10 p-4">
-            <Dialog.Title className="text-lg font-semibold">AI résumé analysis</Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-zinc-400">See how your selected résumé matches this job.</Dialog.Description>
+        <Dialog.Backdrop className="fixed inset-0 z-70 bg-foreground/40 dark:bg-background/75" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-70 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover font-sans text-popover-foreground shadow-2xl outline-none">
+          <header className="border-b border-border p-4">
+            <Dialog.Title className="text-lg font-semibold">AI resume analysis</Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-muted-foreground">See how your selected resume matches this job.</Dialog.Description>
           </header>
           <div className="min-h-0 space-y-4 overflow-y-auto p-4">
-            {!result && !error && <p role="status" className="text-sm text-zinc-300">Analyzing your résumé…</p>}
+            {!result && !error && <p role="status" className="text-sm text-muted-foreground">Analyzing your resume…</p>}
             {error && (
               <div className="space-y-2">
-                <p role="alert" className="text-sm text-red-300">{error}</p>
-                <Button type="button" className={secondaryAction} onClick={() => void analyze()}>Try Again</Button>
+                <p role="alert" className="text-sm bridgein-theme text-error-foreground">{error}</p>
+                <Button type="button" variant="outline" className={secondaryAction} onClick={() => void analyze()}>Try Again</Button>
               </div>
             )}
             {result && (
               <>
-                <p className="rounded-lg bg-violet-500/15 p-3 text-sm text-violet-200">
+                <p className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
                   Match score <strong className="ml-2 text-xl">{result.score}/100</strong>
                 </p>
                 {[
@@ -82,17 +82,17 @@ export default function ResumeAnalysisDialog({ jobId, resumeId, disabled }: {
                   <section key={title} className="space-y-1">
                     <h3 className="text-sm font-semibold">{title}</h3>
                     {items.length ? (
-                      <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-300">
+                      <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                         {items.map((item, index) => <li key={index}>{item}</li>)}
                       </ul>
-                    ) : <p className="text-sm text-zinc-400">{empty}</p>}
+                    ) : <p className="text-sm text-muted-foreground">{empty}</p>}
                   </section>
                 ))}
               </>
             )}
           </div>
-          <footer className="flex justify-end border-t border-white/10 p-4">
-            <Dialog.Close render={<Button type="button" className={secondaryAction} />}>Back to application</Dialog.Close>
+          <footer className="flex justify-end border-t border-border p-4">
+            <Dialog.Close render={<Button type="button" variant="outline" className={secondaryAction} />}>Back to application</Dialog.Close>
           </footer>
         </Dialog.Popup>
       </Dialog.Portal>

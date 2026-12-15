@@ -4,7 +4,7 @@ BridgeIn serves candidates, recruiters, and admins across professional networkin
 
 ## Codebase and migration
 
-- React Router defines routes in `src/App.tsx`. Most signed-in views share `src/pages/MainLayout.tsx` and the role-aware sidebar. The shell uses a bottom navigation bar below `lg` and a 14rem desktop rail. Login, interview, and submitted résumé views have their own layouts.
+- React Router defines routes in `src/App.tsx`. Most signed-in views share `src/pages/MainLayout.tsx` and the role-aware sidebar. The shell uses a bottom navigation bar below `lg` and a 14rem desktop rail. Login, interview, and submitted resume views have their own layouts.
 - Reusable primitives live in `src/components/ui`. The shadcn registry style is `base-lyra` with Base UI, TypeScript, and CSS variables. The installed primitives include Button, Input, Label, Badge, Avatar, Tooltip, and Sonner. Several feature dialogs already use Base UI directly. Preserve their keyboard and focus semantics when restyling or consolidating them.
 - Tailwind v4 runs through the Vite plugin. `src/index.css` owns the theme and `@theme inline` mappings. Legacy styles include neutral shadcn presets, a monospace root, a dark toaster, and page-local dark colors, blur, and shadows. Forms and icon sets vary across screens.
 - Apply `bridgein-theme` to the redesigned page’s outer presentation wrapper and add `bg-background text-foreground font-product`. Its default scheme is light. A `dark` class on the scope or an ancestor switches its tokens to dark. Place portaled popups within the theme scope through the primitive’s portal container, or apply the same scope and mode to the portaled subtree. This foundation does not set a global theme preference or add a theme toggle.

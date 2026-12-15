@@ -2,6 +2,8 @@ import { usePearStore } from "@/store/PearStore";
 import { useSocketStore } from "@/store/SocketStore";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -47,7 +49,7 @@ const VideoTile = ({
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden bg-[#12121A] ${className}`}
+      className={`relative w-full h-full overflow-hidden bg-muted ${className}`}
     >
       {stream ? (
         <video
@@ -61,22 +63,22 @@ const VideoTile = ({
       ) : null}
 
       {!stream && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
           <VideoOff size={28} />
           <span className="text-xs">Waiting for video…</span>
         </div>
       )}
 
       {stream && isVideoOff && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#12121A] text-zinc-400">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted text-muted-foreground">
           <VideoOff size={28} />
           <span className="text-xs">Camera off</span>
         </div>
       )}
 
-      <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0A0A0F]/85 px-2.5 py-1 backdrop-blur">
-        <span className="text-xs text-white">{label}</span>
-        {isAudioMuted && <MicOff size={12} className="text-red-400" />}
+      <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 backdrop-blur">
+        <span className="text-xs text-card-foreground">{label}</span>
+        {isAudioMuted && <MicOff size={12} aria-label="Microphone muted" className="bridgein-theme text-error-foreground" />}
       </div>
     </div>
   );
@@ -85,6 +87,7 @@ const VideoTile = ({
 type MainView = "call" | "whiteboard";
 
 const InterviewPage = () => {
+  const { resolvedTheme } = useTheme();
   const navigate = useNavigate();
   const socket = useSocketStore((state) => state.socket);
   const createOffer = usePearStore((state) => state.setOffer);
@@ -278,17 +281,33 @@ const InterviewPage = () => {
   }, [socket]);
 
   useEffect(() => {
+    function handleInterviewClosed() {
+      stopCall();
+      toast.info("The recruiter closed this interview.");
+      navigate("/", { replace: true });
+    }
+    function handleInterviewAccessDenied({ message }: { message: string }) {
+      stopCall();
+      toast.error(message);
+      navigate("/", { replace: true });
+    }
+    socket?.on("interview-closed", handleInterviewClosed);
+    socket?.on("interview-access-denied", handleInterviewAccessDenied);
     socket?.on("user-joined", handleNewUserJoined);
     socket?.on("incomming-call", handleIncomingCall);
     socket?.on("call-accepted", handleCallAccepted);
     socket?.on("ice-candidate", handleIceCandidate);
     return () => {
+      socket?.off("interview-closed", handleInterviewClosed);
+      socket?.off("interview-access-denied", handleInterviewAccessDenied);
       socket?.off("user-joined", handleNewUserJoined);
       socket?.off("incomming-call", handleIncomingCall);
       socket?.off("call-accepted", handleCallAccepted);
       socket?.off("ice-candidate", handleIceCandidate);
     };
   }, [
+    navigate,
+    stopCall,
     handleNewUserJoined,
     handleIncomingCall,
     handleCallAccepted,
@@ -348,15 +367,15 @@ const InterviewPage = () => {
     [socket, roomId],
   );
 
-  const controlClass = "flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-50 sm:px-4";
-  const standardControl = "border-white/10 bg-white/5 text-zinc-100 hover:bg-white/10";
-  const offControl = "border-violet-400/30 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25";
+  const controlClass = "flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 sm:px-4";
+  const standardControl = "border-border bg-card text-foreground hover:bg-muted";
+  const offControl = "border-border bg-secondary text-secondary-foreground hover:bg-secondary/80";
 
   return (
-    <main className="flex h-dvh flex-col gap-3 bg-[#0A0A0F] p-3 font-sans text-zinc-100 sm:gap-4 sm:p-5">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 sm:px-4">
+    <main className="flex h-dvh flex-col gap-3 bg-background p-3 font-sans text-foreground sm:gap-4 sm:p-5">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-lg border border-violet-400/25 bg-violet-500/15 text-violet-300">
+          <span className="grid size-9 place-items-center rounded-lg border border-border bg-secondary text-secondary-foreground">
             <Waypoints aria-hidden="true" className="size-5" />
           </span>
           <h1 className="font-semibold">Interview room</h1>
@@ -372,17 +391,17 @@ const InterviewPage = () => {
       </header>
 
       {mediaError && (
-        <p role="alert" className="rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+        <p role="alert" className="rounded-lg bridgein-theme bg-error px-3 py-2 text-sm text-error-foreground">
           Camera and microphone could not be started. Check your browser permissions.
         </p>
       )}
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-white/10 bg-[#12121A]">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted">
         {mainView === "call" ? (
           <VideoTile stream={remoteStream} label="Participant" />
         ) : (
           <Excalidraw
-            theme="dark"
+            theme={resolvedTheme === "dark" ? "dark" : "light"}
             excalidrawAPI={(api) => {
               excalidrawApiRef.current = api;
               if (!api || !roomId || endedRef.current) return;
@@ -393,18 +412,18 @@ const InterviewPage = () => {
         )}
 
         <div className="absolute right-3 bottom-3 z-10 flex gap-2 sm:right-4 sm:bottom-4 sm:gap-3">
-          <div className="aspect-video w-28 overflow-hidden rounded-lg border border-white/15 shadow-lg shadow-black/40 sm:w-44">
+          <div className="aspect-video w-28 overflow-hidden rounded-lg border border-border shadow-lg sm:w-44">
             <VideoTile stream={myStream} muted isVideoOff={isVideoOff} isAudioMuted={isAudioMuted} label="You" />
           </div>
           {mainView === "whiteboard" && (
-            <div className="aspect-video w-28 overflow-hidden rounded-lg border border-white/15 shadow-lg shadow-black/40 sm:w-44">
+            <div className="aspect-video w-28 overflow-hidden rounded-lg border border-border shadow-lg sm:w-44">
               <VideoTile stream={remoteStream} label="Participant" />
             </div>
           )}
         </div>
       </div>
 
-      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 sm:gap-3">
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card p-2.5 sm:gap-3">
         <button type="button" onClick={toggleMute} disabled={!myStream} className={`${controlClass} ${isAudioMuted ? offControl : standardControl}`}>
           {isAudioMuted ? <MicOff aria-hidden="true" size={16} /> : <Mic aria-hidden="true" size={16} />}
           {isAudioMuted ? "Unmute" : "Mute"}
@@ -413,7 +432,7 @@ const InterviewPage = () => {
           {isVideoOff ? <VideoOff aria-hidden="true" size={16} /> : <Video aria-hidden="true" size={16} />}
           {isVideoOff ? "Start video" : "Stop video"}
         </button>
-        <button type="button" onClick={endCall} className={`${controlClass} border-red-400/20 bg-red-600 text-white hover:bg-red-500`}>
+        <button type="button" onClick={endCall} className={`${controlClass} bridgein-theme border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90`}>
           <PhoneOff aria-hidden="true" size={16} />
           End call
         </button>
