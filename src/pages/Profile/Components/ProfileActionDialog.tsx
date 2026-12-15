@@ -66,7 +66,9 @@ export default function ProfileActionDialog({
         const formData = new FormData();
         formData.append("text", text.trim());
         if (image) formData.append("photo", image);
-        await axiosCall.post("/post/create", formData);
+        await axiosCall.post("/post/create", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
         toast.success("Post created");
       } else {
         await axiosCall.post("/post/jobs", {

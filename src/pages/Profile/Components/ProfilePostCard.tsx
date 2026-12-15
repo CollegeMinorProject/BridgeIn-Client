@@ -1,3 +1,4 @@
+import DeleteItemMenu from "@/components/DeleteItemMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -5,21 +6,39 @@ import { usePostActions } from "@/hooks/usePostActions";
 import { Badge } from "@/components/ui/badge";
 import CommentsModal from "@/components/CommentsModal";
 import { Heart, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import axiosCall from "@/lib/axiosCall";
 import type { ProfilePost, ProfileUser } from "../types";
-import { formatRelativeTime, getInitials } from "../utils";
+import { errorMessage, formatRelativeTime, getInitials } from "../utils";
 import GlassCard from "./GlassCard";
 
 interface ProfilePostCardProps {
   post: ProfilePost;
   author: ProfileUser;
   isOwner: boolean;
+  onPostDeleted: (postId: string) => void;
 }
 
-export default function ProfilePostCard({ post, author, isOwner }: ProfilePostCardProps) {
+export default function ProfilePostCard({ post, author, isOwner, onPostDeleted }: ProfilePostCardProps) {
   const { isLikedByMe, likesCount, commentsOpen, setCommentsOpen, liking, toggleLike } =
     usePostActions(post._id, { isLikedByMe: post.isLikedByMe ?? false, likesCount: post.likesCount ?? post.totalLikes ?? 0 });
-  const [commentsCount, setCommentsCount] = useState(0);
+  const [commentCountDelta, setCommentCountDelta] = useState(0);
+  const [deleting, setDeleting] = useState(false);
   const timestamp = formatRelativeTime(post.createdAt);
+
+  async function deletePost() {
+    if (!isOwner || deleting) return;
+    setDeleting(true);
+    try {
+      await axiosCall.delete(`/post/${post._id}`);
+      onPostDeleted(post._id);
+      toast.success("Post deleted");
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not delete the post."));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <>
@@ -47,6 +66,9 @@ export default function ProfilePostCard({ post, author, isOwner }: ProfilePostCa
             </div>
             {timestamp && <span className="text-sm text-muted-foreground">{timestamp}</span>}
           </div>
+          {isOwner && (
+            <DeleteItemMenu item="post" deleting={deleting} onDelete={() => void deletePost()} />
+          )}
         </div>
 
         {post.text && (
@@ -82,7 +104,7 @@ export default function ProfilePostCard({ post, author, isOwner }: ProfilePostCa
             className="h-11 touch-manipulation gap-2 rounded-lg px-2.5 text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
             aria-haspopup="dialog" aria-label="View comments">
             <MessageCircle data-icon="inline-start" aria-hidden="true" />
-            {Math.max(post.commentsCount ?? 0, commentsCount).toLocaleString()}
+            {Math.max(0, (post.commentsCount ?? 0) + commentCountDelta).toLocaleString()}
             <span className="sr-only sm:not-sr-only">Comments</span>
           </Button>
         </footer>
@@ -92,9 +114,11 @@ export default function ProfilePostCard({ post, author, isOwner }: ProfilePostCa
         <CommentsModal
           key={post._id}
           postId={post._id}
+          postAuthorId={author._id}
           postImage={post.image}
           postText={post.text}
-          onCommentPosted={() => setCommentsCount(count => Math.max(post.commentsCount ?? 0, count) + 1)}
+          onCommentPosted={() => setCommentCountDelta(delta => delta + 1)}
+          onCommentDeleted={() => setCommentCountDelta(delta => delta - 1)}
           onClose={() => setCommentsOpen(false)}
         />
       )}

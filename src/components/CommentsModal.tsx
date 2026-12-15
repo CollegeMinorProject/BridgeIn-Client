@@ -6,8 +6,10 @@ import { Link } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import DeleteItemMenu from "@/components/DeleteItemMenu";
 import axiosCall from "@/lib/axiosCall";
 import { cn } from "@/lib/utils";
+import { useAuthTokenStore } from "@/store/AuthStore";
 import type { ApiEnvelope } from "@/pages/Profile/types";
 import { errorMessage, formatRelativeTime, getInitials } from "@/pages/Profile/utils";
 
@@ -21,14 +23,19 @@ type CommentPage = { comments: Comment[]; nextCursor: string | null };
 
 interface CommentsModalProps {
   postId: string;
+  postAuthorId?: string;
   postImage?: string;
   postText?: string;
   onClose: () => void;
   onCommentPosted?: () => void;
+  onCommentDeleted?: () => void;
 }
 
-export default function CommentsModal({ postId, postImage, postText, onClose, onCommentPosted }: CommentsModalProps) {
+export default function CommentsModal({
+  postId, postAuthorId, postImage, postText, onClose, onCommentPosted, onCommentDeleted,
+}: CommentsModalProps) {
   const endpoint = `/post/${encodeURIComponent(postId)}/comments`;
+  const currentUserId = useAuthTokenStore(state => state.user?._id);
   const reducedMotion = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
   const pageRequest = useRef<AbortController | null>(null);
@@ -43,6 +50,30 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
   const [loadError, setLoadError] = useState("");
   const [sendError, setSendError] = useState("");
   const [sendStatus, setSendStatus] = useState("");
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(new Set());
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteStatus, setDeleteStatus] = useState("");
+
+  async function deleteComment(commentId: string) {
+    if (deletingIds.has(commentId)) return;
+    setDeletingIds(current => new Set(current).add(commentId));
+    setDeleteError("");
+    setDeleteStatus("");
+    try {
+      await axiosCall.delete(`/post/comments/${encodeURIComponent(commentId)}`);
+      setComments(current => current.filter(comment => comment._id !== commentId));
+      onCommentDeleted?.();
+      setDeleteStatus("Comment deleted.");
+    } catch (failure) {
+      setDeleteError(errorMessage(failure, "Could not delete the comment."));
+    } finally {
+      setDeletingIds(current => {
+        const remaining = new Set(current);
+        remaining.delete(commentId);
+        return remaining;
+      });
+    }
+  }
 
   const loadPage = useCallback(async () => {
     if (pageRequest.current || cursor.current === null) return;
@@ -182,6 +213,7 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
                     <ul aria-label="Comments" className="divide-y divide-border">
                       {comments.map(comment => {
                         const author = comment.commenter_id;
+                        const canDelete = currentUserId && (currentUserId === author?._id || currentUserId === postAuthorId);
                         return (
                           <li key={comment._id} className="flex items-start gap-3 py-4 first:pt-0">
                             <Avatar aria-hidden="true" className="size-9 shrink-0">
@@ -204,6 +236,10 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
                               </div>
                               <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap">{comment.text}</p>
                             </div>
+                            {canDelete && (
+                              <DeleteItemMenu item="comment" deleting={deletingIds.has(comment._id)}
+                                onDelete={() => void deleteComment(comment._id)} />
+                            )}
                           </li>
                         );
                       })}
@@ -233,7 +269,9 @@ export default function CommentsModal({ postId, postImage, postText, onClose, on
             <footer className="border-t border-border bg-popover">
               <form onSubmit={send} className={cn("px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6", postImage && "md:ml-auto md:w-[55%]")}>
                 {sendError && <p role="alert" className="mb-2 text-sm break-words">{sendError}</p>}
+                {deleteError && <p role="alert" className="mb-2 text-sm break-words">{deleteError}</p>}
                 <p role="status" className="sr-only">{sendStatus}</p>
+                <p role="status" className="sr-only">{deleteStatus}</p>
                 <div className="flex items-center gap-2">
                   <Input
                     aria-label="Comment"

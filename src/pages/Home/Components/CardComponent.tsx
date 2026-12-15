@@ -27,9 +27,9 @@ const actionClass =
 export default function PostCard({ post, openComments = false }: { post: Post; openComments?: boolean }) {
   const { isLikedByMe, likesCount, commentsOpen, setCommentsOpen, liking, toggleLike } =
     usePostActions(post.id, { isLikedByMe: post.isLikedByMe, likesCount: post.likes }, openComments);
-  const [savedCommentCount, setSavedCommentCount] = useState(0);
+  const [commentCountDelta, setCommentCountDelta] = useState(0);
   const formattedLikes = likesCount.toLocaleString();
-  const formattedComments = Math.max(post.comments, savedCommentCount).toLocaleString();
+  const formattedComments = Math.max(0, post.comments + commentCountDelta).toLocaleString();
   const author = (
     <>
       <Avatar aria-hidden="true" className="size-10 shrink-0">
@@ -100,9 +100,10 @@ export default function PostCard({ post, openComments = false }: { post: Post; o
         </Button>
       </footer>
       {commentsOpen && (
-        <CommentsModal key={post.id} postId={post.id} postImage={post.imageUrl} postText={post.caption}
+        <CommentsModal key={post.id} postId={post.id} postAuthorId={post.authorId} postImage={post.imageUrl} postText={post.caption}
           onClose={() => setCommentsOpen(false)}
-          onCommentPosted={() => setSavedCommentCount(count => Math.max(post.comments, count) + 1)} />
+          onCommentPosted={() => setCommentCountDelta(delta => delta + 1)}
+          onCommentDeleted={() => setCommentCountDelta(delta => delta - 1)} />
       )}
     </article>
   );

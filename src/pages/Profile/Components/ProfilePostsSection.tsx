@@ -11,6 +11,7 @@ interface ProfilePostsSectionProps {
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
+  onPostDeleted: (postId: string) => void;
 }
 
 export default function ProfilePostsSection({
@@ -20,6 +21,7 @@ export default function ProfilePostsSection({
   isLoading,
   error,
   onRetry,
+  onPostDeleted,
 }: ProfilePostsSectionProps) {
   return (
     <section aria-labelledby="profile-posts-heading" className="grid gap-4">
@@ -48,6 +50,7 @@ export default function ProfilePostsSection({
               post={post}
               author={author}
               isOwner={isOwner}
+              onPostDeleted={onPostDeleted}
             />
           ))}
         </div>

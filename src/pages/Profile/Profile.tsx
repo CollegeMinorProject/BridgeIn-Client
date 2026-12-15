@@ -238,7 +238,7 @@ export default function Profile() {
     }
   }
 
-  const postCount = posts.length > 0 ? posts.length : (profile?.postsCount ?? 0);
+  const postCount = postsLoading || postsError ? (profile?.postsCount ?? posts.length) : posts.length;
 
   return (
     <div className="min-h-screen font-sans text-foreground">
@@ -314,6 +314,7 @@ export default function Profile() {
             isLoading={postsLoading}
             error={postsError}
             onRetry={reload}
+            onPostDeleted={(postId) => setPosts((current) => current.filter((post) => post._id !== postId))}
           />
         )}
       </motion.div>
