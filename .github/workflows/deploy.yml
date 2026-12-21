@@ -1,0 +1,16 @@
+name: Deploy BridgeIn client
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the combined Render build
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          : "${DEPLOY_HOOK:?Set RENDER_DEPLOY_HOOK in repository Actions secrets}"
+          curl --fail --silent --show-error --max-time 30 --request POST "$DEPLOY_HOOK" --output /dev/null
